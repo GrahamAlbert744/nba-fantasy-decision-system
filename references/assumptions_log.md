@@ -759,3 +759,33 @@ Date: 2026-07-02
 Use `pip freeze` and `conda env export --no-builds` as reproducibility artifacts for each waiver-analysis run.
 
 Future versions should add live Flaim connector metadata and real projection ingestion.
+
+
+---
+
+## Phase 3T — Flaim Connector Capture Metadata Assumptions
+
+Date: 2026-07-03
+
+### Current assumptions
+
+1. Flaim Fantasy remains the primary connector for Yahoo league context.
+2. The waiver manifest should record the Flaim prompt file used for raw data capture.
+3. The waiver manifest should record expected raw Flaim output paths.
+4. The waiver manifest should record Yahoo league context, including platform, sport, league ID, team ID, season year, league name, and team name.
+5. Flaim connector capture is still manual or sample-based, not directly automated from Python.
+6. The prompt file in `prompts/flaim_waiver_snapshot_capture.md` is the reusable instruction for future live Flaim capture.
+
+### Known limitations
+
+1. The workflow still does not call Flaim directly from Python.
+2. The workflow still uses sample Flaim-style raw JSON unless live connector output is manually pasted and saved.
+3. The manifest does not yet record Flaim request IDs.
+4. The manifest does not yet record Flaim response timestamps.
+5. The workflow still depends on sample projection data.
+
+### Project decision
+
+Record Flaim prompt/output capture metadata in the waiver run manifest so every report can be traced back to the connector prompt, expected raw data files, transformed snapshots, projections, environment, and Git state.
+
+Future versions should add a live capture checklist and eventually replace sample projection data with real projections.

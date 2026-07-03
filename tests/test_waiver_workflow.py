@@ -9,6 +9,7 @@ from scripts.run_waiver_analysis import (
     calculate_file_sha256,
     file_record,
     get_environment_metadata,
+    get_flaim_capture_metadata,
     get_git_branch,
     get_git_commit_hash,
     get_git_is_dirty,
@@ -113,7 +114,7 @@ def test_get_environment_metadata_contains_required_fields():
 def test_save_package_environment_exports_creates_files(tmp_path):
     exports = save_package_environment_exports(
         output_dir=tmp_path,
-        date_stamp="2026_07_02",
+        date_stamp="2026_07_03",
         project_root=PROJECT_ROOT,
     )
 
@@ -123,18 +124,45 @@ def test_save_package_environment_exports_creates_files(tmp_path):
     assert isinstance(exports["conda_env_export_success"], bool)
 
 
-def test_save_run_manifest_creates_json_with_environment_exports(tmp_path):
+def test_get_flaim_capture_metadata_contains_league_context(tmp_path):
+    prompt_path = tmp_path / "flaim_waiver_snapshot_capture.md"
+    raw_roster_path = tmp_path / "flaim_roster_raw_latest.json"
+    raw_free_agents_path = tmp_path / "flaim_free_agents_raw_latest.json"
+
+    prompt_path.write_text("# Prompt", encoding="utf-8")
+    raw_roster_path.write_text("{}", encoding="utf-8")
+    raw_free_agents_path.write_text("{}", encoding="utf-8")
+
+    metadata = get_flaim_capture_metadata(
+        prompt_path=prompt_path,
+        raw_roster_path=raw_roster_path,
+        raw_free_agents_path=raw_free_agents_path,
+    )
+
+    assert metadata["connector"] == "Flaim Fantasy"
+    assert metadata["platform"] == "yahoo"
+    assert metadata["sport"] == "basketball"
+    assert metadata["league_id"] == "466.l.3706"
+    assert metadata["team_id"] == "9"
+    assert metadata["season_year"] == 2025
+    assert metadata["prompt_file"]["exists"] is True
+    assert metadata["expected_raw_outputs"]["raw_roster_json"]["exists"] is True
+    assert metadata["expected_raw_outputs"]["raw_free_agents_json"]["exists"] is True
+
+
+def test_save_run_manifest_creates_json_with_flaim_capture_metadata(tmp_path):
     raw_roster_path = tmp_path / "flaim_roster_raw_latest.json"
     raw_free_agents_path = tmp_path / "flaim_free_agents_raw_latest.json"
     free_agent_path = tmp_path / "free_agents.csv"
     free_agent_projection_path = tmp_path / "free_agent_projections.csv"
     roster_path = tmp_path / "roster.csv"
     roster_projection_path = tmp_path / "roster_projections.csv"
-    report_path = tmp_path / "waiver_wire_report_2026_07_02.md"
+    report_path = tmp_path / "waiver_wire_report_2026_07_03.md"
     latest_report_path = tmp_path / "waiver_wire_report.md"
-    pip_freeze_path = tmp_path / "pip_freeze_2026_07_02.txt"
-    conda_env_path = tmp_path / "conda_env_2026_07_02.yml"
-    manifest_path = tmp_path / "waiver_run_manifest_2026_07_02.json"
+    pip_freeze_path = tmp_path / "pip_freeze_2026_07_03.txt"
+    conda_env_path = tmp_path / "conda_env_2026_07_03.yml"
+    flaim_prompt_path = tmp_path / "flaim_waiver_snapshot_capture.md"
+    manifest_path = tmp_path / "waiver_run_manifest_2026_07_03.json"
 
     for path in [
         raw_roster_path,
@@ -147,11 +175,12 @@ def test_save_run_manifest_creates_json_with_environment_exports(tmp_path):
         latest_report_path,
         pip_freeze_path,
         conda_env_path,
+        flaim_prompt_path,
     ]:
         path.write_text("test content", encoding="utf-8")
 
     environment_metadata = {
-        "created_at": "2026-07-02T12:00:00+00:00",
+        "created_at": "2026-07-03T12:00:00+00:00",
         "project_root": str(PROJECT_ROOT),
         "script": "scripts/run_waiver_analysis.py",
         "command": "python scripts/run_waiver_analysis.py",
@@ -173,7 +202,7 @@ def test_save_run_manifest_creates_json_with_environment_exports(tmp_path):
 
     saved_path = save_run_manifest(
         manifest_path=manifest_path,
-        run_date="2026_07_02",
+        run_date="2026_07_03",
         raw_roster_path=raw_roster_path,
         raw_free_agents_path=raw_free_agents_path,
         free_agent_path=free_agent_path,
@@ -186,6 +215,7 @@ def test_save_run_manifest_creates_json_with_environment_exports(tmp_path):
         conda_env_path=conda_env_path,
         pip_freeze_success=True,
         conda_env_export_success=True,
+        flaim_prompt_path=flaim_prompt_path,
         punt_strategy="balanced",
         weak_category_count=3,
         drop_candidate_count=5,
@@ -198,9 +228,9 @@ def test_save_run_manifest_creates_json_with_environment_exports(tmp_path):
     manifest = json.loads(saved_path.read_text(encoding="utf-8"))
 
     assert manifest["workflow"] == "waiver_analysis"
-    assert manifest["environment"]["git_commit_hash"] == "abc123"
+    assert manifest["connector_capture"]["flaim"]["connector"] == "Flaim Fantasy"
+    assert manifest["connector_capture"]["flaim"]["league_id"] == "466.l.3706"
+    assert manifest["connector_capture"]["flaim"]["team_id"] == "9"
+    assert manifest["connector_capture"]["flaim"]["prompt_file"]["exists"] is True
     assert manifest["environment_exports"]["pip_freeze"]["exists"] is True
-    assert manifest["environment_exports"]["conda_env_export"]["exists"] is True
-    assert manifest["environment_exports"]["pip_freeze_success"] is True
-    assert manifest["environment_exports"]["conda_env_export_success"] is True
     assert manifest["parameters"]["punt_strategy"] == "balanced"

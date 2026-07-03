@@ -85,12 +85,6 @@ def run_command_capture(
     command: list[str],
     project_root: Path = PROJECT_ROOT,
 ) -> tuple[bool, str]:
-    """
-    Run a command and return success plus captured stdout/stderr.
-
-    This is used for environment exports. It intentionally does not crash
-    the waiver workflow if conda is unavailable.
-    """
     try:
         completed = subprocess.run(
             command,
@@ -132,12 +126,6 @@ def save_package_environment_exports(
     date_stamp: str,
     project_root: Path = PROJECT_ROOT,
 ) -> dict:
-    """
-    Save pip freeze and conda environment exports for reproducibility.
-
-    If conda export fails, the failure output is still saved so the manifest
-    records what happened.
-    """
     output_dir.mkdir(parents=True, exist_ok=True)
 
     pip_freeze_path = output_dir / f"pip_freeze_{date_stamp}.txt"
@@ -222,6 +210,50 @@ def get_environment_metadata(
             "processor": platform.processor(),
             "python_implementation": platform.python_implementation(),
         },
+    }
+
+
+def get_flaim_capture_metadata(
+    prompt_path: Path,
+    raw_roster_path: Path,
+    raw_free_agents_path: Path,
+) -> dict:
+    """
+    Return metadata describing the intended Flaim connector capture process.
+
+    This does not call Flaim from Python. It records the prompt and local raw
+    output paths used to bridge Flaim connector output into the local pipeline.
+    """
+    return {
+        "connector": "Flaim Fantasy",
+        "capture_method": "manual_or_sample_raw_json_capture",
+        "automation_status": "not_directly_automated_from_python",
+        "platform": "yahoo",
+        "sport": "basketball",
+        "league_id": "466.l.3706",
+        "team_id": "9",
+        "season_year": 2025,
+        "season_label": "2025-26",
+        "league_name": "Lou Williams Memorial League",
+        "team_name": "Dame Time Management",
+        "prompt_file": file_record(prompt_path),
+        "expected_raw_outputs": {
+            "raw_roster_json": file_record(raw_roster_path),
+            "raw_free_agents_json": file_record(raw_free_agents_path),
+        },
+        "instructions": [
+            "Paste the prompt file into Flaim Fantasy.",
+            "Save roster-like JSON output to data/raw/flaim_roster_raw_latest.json.",
+            "Save free-agent-like JSON output to data/raw/flaim_free_agents_raw_latest.json.",
+            "Run scripts/save_raw_flaim_samples.py only when using sample Flaim-style responses.",
+            "Run scripts/build_flaim_snapshot_samples.py to transform raw-style data into snapshot CSVs.",
+            "Run scripts/run_waiver_analysis.py to generate report, hashes, environment exports, and manifest.",
+        ],
+        "known_limitations": [
+            "The current pipeline still uses sample Flaim-style raw JSON unless live connector output is manually pasted and saved.",
+            "The manifest records capture metadata but does not yet call Flaim directly from Python.",
+            "The manifest does not yet record Flaim API request IDs or response timestamps.",
+        ],
     }
 
 
@@ -321,6 +353,7 @@ def save_run_manifest(
     conda_env_path: Path,
     pip_freeze_success: bool,
     conda_env_export_success: bool,
+    flaim_prompt_path: Path,
     punt_strategy: str,
     weak_category_count: int,
     drop_candidate_count: int,
@@ -339,6 +372,13 @@ def save_run_manifest(
             "conda_env_export": file_record(conda_env_path),
             "pip_freeze_success": pip_freeze_success,
             "conda_env_export_success": conda_env_export_success,
+        },
+        "connector_capture": {
+            "flaim": get_flaim_capture_metadata(
+                prompt_path=flaim_prompt_path,
+                raw_roster_path=raw_roster_path,
+                raw_free_agents_path=raw_free_agents_path,
+            )
         },
         "raw_inputs": {
             "raw_roster_json": file_record(raw_roster_path),
@@ -363,7 +403,7 @@ def save_run_manifest(
             "top_add_count": top_add_count,
         },
         "known_limitations": [
-            "Uses Flaim-style sample raw JSON files.",
+            "Uses Flaim-style sample raw JSON files unless live connector output is manually captured.",
             "Uses Flaim-style sample snapshot CSVs.",
             "Uses manually created sample projection files.",
             "Does not yet include live matchup context.",
@@ -371,7 +411,7 @@ def save_run_manifest(
             "Does not yet include transaction limits or waiver priority.",
             "Does not yet include real injury severity.",
             "Git dirty status may be true during active development before committing.",
-            "Does not yet record Flaim connector request metadata.",
+            "Does not yet directly automate Flaim connector pulls from Python.",
         ],
     }
 
@@ -391,6 +431,7 @@ def main() -> None:
     interim_dir = PROJECT_ROOT / "data" / "interim"
     output_dir = PROJECT_ROOT / "data" / "outputs"
     manifest_dir = PROJECT_ROOT / "data" / "run_manifests"
+    prompt_dir = PROJECT_ROOT / "prompts"
 
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_dir.mkdir(parents=True, exist_ok=True)
@@ -404,6 +445,8 @@ def main() -> None:
     free_agent_projection_path = interim_dir / "sample_player_projections.csv"
     roster_path = snapshot_dir / "flaim_roster_snapshot_sample.csv"
     roster_projection_path = interim_dir / "sample_roster_projections.csv"
+
+    flaim_prompt_path = prompt_dir / "flaim_waiver_snapshot_capture.md"
 
     punt_strategy = "balanced"
     weak_category_count = 3
@@ -452,6 +495,7 @@ def main() -> None:
         conda_env_path=environment_exports["conda_env_export"],
         pip_freeze_success=environment_exports["pip_freeze_success"],
         conda_env_export_success=environment_exports["conda_env_export_success"],
+        flaim_prompt_path=flaim_prompt_path,
         punt_strategy=punt_strategy,
         weak_category_count=weak_category_count,
         drop_candidate_count=drop_candidate_count,
