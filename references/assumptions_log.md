@@ -789,3 +789,32 @@ Date: 2026-07-03
 Record Flaim prompt/output capture metadata in the waiver run manifest so every report can be traced back to the connector prompt, expected raw data files, transformed snapshots, projections, environment, and Git state.
 
 Future versions should add a live capture checklist and eventually replace sample projection data with real projections.
+
+---
+
+## Phase 3V — Sample/Live Run Mode Assumptions
+
+Date: 2026-07-04
+
+### Current assumptions
+
+1. Every waiver-analysis manifest should record a `run_mode`.
+2. Valid run modes are `sample` and `live`.
+3. The current default run mode is `sample`.
+4. `sample` means the run uses sample Flaim-style raw JSON, sample snapshots, or sample projection data.
+5. `live` should be used only when raw roster and free-agent data were manually captured from live Flaim output and paired with current projection data.
+6. The manifest should record run mode both at the top level and inside the Flaim connector-capture metadata.
+
+### Known limitations
+
+1. The workflow records run mode but does not yet independently verify whether files are truly sample or live.
+2. The workflow still defaults to `sample`.
+3. The workflow still uses sample projections.
+4. The workflow does not yet support a command-line `--run-mode` argument.
+5. The workflow still does not directly automate Flaim connector pulls from Python.
+
+### Project decision
+
+Use `run_mode` as the first explicit provenance flag in the waiver manifest.
+
+Future versions should add a command-line argument such as `--run-mode sample` or `--run-mode live`.

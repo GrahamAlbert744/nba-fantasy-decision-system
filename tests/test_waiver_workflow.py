@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import sys
 
+import pytest
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -17,7 +19,19 @@ from scripts.run_waiver_analysis import (
     save_latest_copy,
     save_package_environment_exports,
     save_run_manifest,
+    validate_run_mode,
 )
+
+
+def test_validate_run_mode_accepts_sample_and_live():
+    assert validate_run_mode("sample") == "sample"
+    assert validate_run_mode("live") == "live"
+    assert validate_run_mode(" SAMPLE ") == "sample"
+
+
+def test_validate_run_mode_rejects_invalid_value():
+    with pytest.raises(ValueError):
+        validate_run_mode("test")
 
 
 def test_run_waiver_analysis_creates_report_from_snapshot_csvs(tmp_path):
@@ -114,7 +128,7 @@ def test_get_environment_metadata_contains_required_fields():
 def test_save_package_environment_exports_creates_files(tmp_path):
     exports = save_package_environment_exports(
         output_dir=tmp_path,
-        date_stamp="2026_07_03",
+        date_stamp="2026_07_04",
         project_root=PROJECT_ROOT,
     )
 
@@ -124,7 +138,7 @@ def test_save_package_environment_exports_creates_files(tmp_path):
     assert isinstance(exports["conda_env_export_success"], bool)
 
 
-def test_get_flaim_capture_metadata_contains_league_context(tmp_path):
+def test_get_flaim_capture_metadata_contains_league_context_and_run_mode(tmp_path):
     prompt_path = tmp_path / "flaim_waiver_snapshot_capture.md"
     raw_roster_path = tmp_path / "flaim_roster_raw_latest.json"
     raw_free_agents_path = tmp_path / "flaim_free_agents_raw_latest.json"
@@ -137,9 +151,11 @@ def test_get_flaim_capture_metadata_contains_league_context(tmp_path):
         prompt_path=prompt_path,
         raw_roster_path=raw_roster_path,
         raw_free_agents_path=raw_free_agents_path,
+        run_mode="sample",
     )
 
     assert metadata["connector"] == "Flaim Fantasy"
+    assert metadata["run_mode"] == "sample"
     assert metadata["platform"] == "yahoo"
     assert metadata["sport"] == "basketball"
     assert metadata["league_id"] == "466.l.3706"
@@ -150,19 +166,19 @@ def test_get_flaim_capture_metadata_contains_league_context(tmp_path):
     assert metadata["expected_raw_outputs"]["raw_free_agents_json"]["exists"] is True
 
 
-def test_save_run_manifest_creates_json_with_flaim_capture_metadata(tmp_path):
+def test_save_run_manifest_creates_json_with_run_mode(tmp_path):
     raw_roster_path = tmp_path / "flaim_roster_raw_latest.json"
     raw_free_agents_path = tmp_path / "flaim_free_agents_raw_latest.json"
     free_agent_path = tmp_path / "free_agents.csv"
     free_agent_projection_path = tmp_path / "free_agent_projections.csv"
     roster_path = tmp_path / "roster.csv"
     roster_projection_path = tmp_path / "roster_projections.csv"
-    report_path = tmp_path / "waiver_wire_report_2026_07_03.md"
+    report_path = tmp_path / "waiver_wire_report_2026_07_04.md"
     latest_report_path = tmp_path / "waiver_wire_report.md"
-    pip_freeze_path = tmp_path / "pip_freeze_2026_07_03.txt"
-    conda_env_path = tmp_path / "conda_env_2026_07_03.yml"
+    pip_freeze_path = tmp_path / "pip_freeze_2026_07_04.txt"
+    conda_env_path = tmp_path / "conda_env_2026_07_04.yml"
     flaim_prompt_path = tmp_path / "flaim_waiver_snapshot_capture.md"
-    manifest_path = tmp_path / "waiver_run_manifest_2026_07_03.json"
+    manifest_path = tmp_path / "waiver_run_manifest_2026_07_04.json"
 
     for path in [
         raw_roster_path,
@@ -180,7 +196,7 @@ def test_save_run_manifest_creates_json_with_flaim_capture_metadata(tmp_path):
         path.write_text("test content", encoding="utf-8")
 
     environment_metadata = {
-        "created_at": "2026-07-03T12:00:00+00:00",
+        "created_at": "2026-07-04T12:00:00+00:00",
         "project_root": str(PROJECT_ROOT),
         "script": "scripts/run_waiver_analysis.py",
         "command": "python scripts/run_waiver_analysis.py",
@@ -202,7 +218,8 @@ def test_save_run_manifest_creates_json_with_flaim_capture_metadata(tmp_path):
 
     saved_path = save_run_manifest(
         manifest_path=manifest_path,
-        run_date="2026_07_03",
+        run_date="2026_07_04",
+        run_mode="sample",
         raw_roster_path=raw_roster_path,
         raw_free_agents_path=raw_free_agents_path,
         free_agent_path=free_agent_path,
@@ -228,6 +245,8 @@ def test_save_run_manifest_creates_json_with_flaim_capture_metadata(tmp_path):
     manifest = json.loads(saved_path.read_text(encoding="utf-8"))
 
     assert manifest["workflow"] == "waiver_analysis"
+    assert manifest["run_mode"] == "sample"
+    assert manifest["connector_capture"]["flaim"]["run_mode"] == "sample"
     assert manifest["connector_capture"]["flaim"]["connector"] == "Flaim Fantasy"
     assert manifest["connector_capture"]["flaim"]["league_id"] == "466.l.3706"
     assert manifest["connector_capture"]["flaim"]["team_id"] == "9"

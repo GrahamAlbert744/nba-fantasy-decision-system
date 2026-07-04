@@ -28,6 +28,26 @@ from nba_fantasy.waiver import (
 )
 
 
+ALLOWED_RUN_MODES = {"sample", "live"}
+
+
+def validate_run_mode(run_mode: str) -> str:
+    """
+    Validate and normalize the waiver run mode.
+
+    Valid modes:
+    - sample: sample Flaim-style JSON / development data
+    - live: live Flaim-captured connector output
+    """
+    normalized = run_mode.strip().lower()
+
+    if normalized not in ALLOWED_RUN_MODES:
+        allowed = ", ".join(sorted(ALLOWED_RUN_MODES))
+        raise ValueError(f"Invalid run_mode={run_mode!r}. Expected one of: {allowed}")
+
+    return normalized
+
+
 def get_date_stamp() -> str:
     return datetime.now().strftime("%Y_%m_%d")
 
@@ -217,15 +237,20 @@ def get_flaim_capture_metadata(
     prompt_path: Path,
     raw_roster_path: Path,
     raw_free_agents_path: Path,
+    run_mode: str,
 ) -> dict:
     """
     Return metadata describing the intended Flaim connector capture process.
 
-    This does not call Flaim from Python. It records the prompt and local raw
-    output paths used to bridge Flaim connector output into the local pipeline.
+    This does not call Flaim from Python. It records the prompt, run mode,
+    league context, and local raw output paths used to bridge Flaim connector
+    output into the local pipeline.
     """
+    validated_run_mode = validate_run_mode(run_mode)
+
     return {
         "connector": "Flaim Fantasy",
+        "run_mode": validated_run_mode,
         "capture_method": "manual_or_sample_raw_json_capture",
         "automation_status": "not_directly_automated_from_python",
         "platform": "yahoo",
@@ -242,15 +267,16 @@ def get_flaim_capture_metadata(
             "raw_free_agents_json": file_record(raw_free_agents_path),
         },
         "instructions": [
-            "Paste the prompt file into Flaim Fantasy.",
-            "Save roster-like JSON output to data/raw/flaim_roster_raw_latest.json.",
-            "Save free-agent-like JSON output to data/raw/flaim_free_agents_raw_latest.json.",
-            "Run scripts/save_raw_flaim_samples.py only when using sample Flaim-style responses.",
+            "For run_mode='sample', use scripts/save_raw_flaim_samples.py to create sample Flaim-style raw JSON.",
+            "For run_mode='live', paste prompts/flaim_waiver_snapshot_capture.md into Flaim Fantasy.",
+            "For run_mode='live', save roster-like JSON output to data/raw/flaim_roster_raw_latest.json.",
+            "For run_mode='live', save free-agent-like JSON output to data/raw/flaim_free_agents_raw_latest.json.",
             "Run scripts/build_flaim_snapshot_samples.py to transform raw-style data into snapshot CSVs.",
             "Run scripts/run_waiver_analysis.py to generate report, hashes, environment exports, and manifest.",
         ],
         "known_limitations": [
             "The current pipeline still uses sample Flaim-style raw JSON unless live connector output is manually pasted and saved.",
+            "The manifest records run mode but does not yet enforce whether raw files are truly sample or live.",
             "The manifest records capture metadata but does not yet call Flaim directly from Python.",
             "The manifest does not yet record Flaim API request IDs or response timestamps.",
         ],
@@ -341,6 +367,7 @@ def save_latest_copy(
 def save_run_manifest(
     manifest_path: Path,
     run_date: str,
+    run_mode: str,
     raw_roster_path: Path,
     raw_free_agents_path: Path,
     free_agent_path: Path,
@@ -360,11 +387,14 @@ def save_run_manifest(
     top_add_count: int,
     environment_metadata: dict | None = None,
 ) -> Path:
+    validated_run_mode = validate_run_mode(run_mode)
+
     if environment_metadata is None:
         environment_metadata = get_environment_metadata()
 
     manifest = {
         "run_date": run_date,
+        "run_mode": validated_run_mode,
         "workflow": "waiver_analysis",
         "environment": environment_metadata,
         "environment_exports": {
@@ -378,6 +408,7 @@ def save_run_manifest(
                 prompt_path=flaim_prompt_path,
                 raw_roster_path=raw_roster_path,
                 raw_free_agents_path=raw_free_agents_path,
+                run_mode=validated_run_mode,
             )
         },
         "raw_inputs": {
@@ -404,7 +435,7 @@ def save_run_manifest(
         },
         "known_limitations": [
             "Uses Flaim-style sample raw JSON files unless live connector output is manually captured.",
-            "Uses Flaim-style sample snapshot CSVs.",
+            "Run mode is recorded but not yet independently verified against file provenance.",
             "Uses manually created sample projection files.",
             "Does not yet include live matchup context.",
             "Does not yet include schedule volume.",
@@ -437,6 +468,9 @@ def main() -> None:
     manifest_dir.mkdir(parents=True, exist_ok=True)
 
     date_stamp = get_date_stamp()
+
+    # Default is sample until live Flaim output and real projections are used.
+    run_mode = "sample"
 
     raw_roster_path = raw_dir / "flaim_roster_raw_latest.json"
     raw_free_agents_path = raw_dir / "flaim_free_agents_raw_latest.json"
@@ -483,6 +517,7 @@ def main() -> None:
     saved_manifest_path = save_run_manifest(
         manifest_path=manifest_path,
         run_date=date_stamp,
+        run_mode=run_mode,
         raw_roster_path=raw_roster_path,
         raw_free_agents_path=raw_free_agents_path,
         free_agent_path=free_agent_path,
@@ -502,7 +537,8 @@ def main() -> None:
         top_add_count=top_add_count,
     )
 
-    print(f"\nSaved dated waiver-wire report to: {saved_report_path}")
+    print(f"\nRun mode: {run_mode}")
+    print(f"Saved dated waiver-wire report to: {saved_report_path}")
     print(f"Saved latest waiver-wire report to: {latest_report_path}")
     print(f"Saved pip freeze export to: {environment_exports['pip_freeze']}")
     print(f"Saved conda env export to: {environment_exports['conda_env_export']}")
