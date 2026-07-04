@@ -15,6 +15,7 @@ from scripts.run_waiver_analysis import (
     get_git_branch,
     get_git_commit_hash,
     get_git_is_dirty,
+    parse_args,
     run_waiver_analysis,
     save_latest_copy,
     save_package_environment_exports,
@@ -32,6 +33,39 @@ def test_validate_run_mode_accepts_sample_and_live():
 def test_validate_run_mode_rejects_invalid_value():
     with pytest.raises(ValueError):
         validate_run_mode("test")
+
+
+def test_parse_args_defaults_to_sample_mode():
+    args = parse_args([])
+
+    assert args.run_mode == "sample"
+    assert args.punt_strategy == "balanced"
+    assert args.weak_category_count == 3
+    assert args.drop_candidate_count == 5
+    assert args.top_add_count == 5
+
+
+def test_parse_args_accepts_custom_values():
+    args = parse_args(
+        [
+            "--run-mode",
+            "live",
+            "--punt-strategy",
+            "punt_ft",
+            "--weak-category-count",
+            "4",
+            "--drop-candidate-count",
+            "6",
+            "--top-add-count",
+            "7",
+        ]
+    )
+
+    assert args.run_mode == "live"
+    assert args.punt_strategy == "punt_ft"
+    assert args.weak_category_count == 4
+    assert args.drop_candidate_count == 6
+    assert args.top_add_count == 7
 
 
 def test_run_waiver_analysis_creates_report_from_snapshot_csvs(tmp_path):

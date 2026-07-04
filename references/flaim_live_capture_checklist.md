@@ -594,3 +594,15 @@ Current default:
 
 ```text
 sample
+
+
+---
+
+## Command-line run mode
+
+The waiver workflow now supports command-line run mode.
+
+For sample development runs:
+
+```bat
+python scripts\run_waiver_analysis.py --run-mode sample

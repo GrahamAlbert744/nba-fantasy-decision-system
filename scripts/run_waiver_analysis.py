@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import platform
@@ -34,10 +35,6 @@ ALLOWED_RUN_MODES = {"sample", "live"}
 def validate_run_mode(run_mode: str) -> str:
     """
     Validate and normalize the waiver run mode.
-
-    Valid modes:
-    - sample: sample Flaim-style JSON / development data
-    - live: live Flaim-captured connector output
     """
     normalized = run_mode.strip().lower()
 
@@ -132,10 +129,7 @@ def run_command_capture(
     return completed.returncode == 0, output
 
 
-def save_text_file(
-    path: Path,
-    text: str,
-) -> Path:
+def save_text_file(path: Path, text: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
@@ -239,13 +233,6 @@ def get_flaim_capture_metadata(
     raw_free_agents_path: Path,
     run_mode: str,
 ) -> dict:
-    """
-    Return metadata describing the intended Flaim connector capture process.
-
-    This does not call Flaim from Python. It records the prompt, run mode,
-    league context, and local raw output paths used to bridge Flaim connector
-    output into the local pipeline.
-    """
     validated_run_mode = validate_run_mode(run_mode)
 
     return {
@@ -355,10 +342,7 @@ def run_waiver_analysis(
     return saved_path
 
 
-def save_latest_copy(
-    source_path: Path,
-    latest_path: Path,
-) -> Path:
+def save_latest_copy(source_path: Path, latest_path: Path) -> Path:
     latest_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source_path, latest_path)
     return latest_path
@@ -456,10 +440,83 @@ def save_run_manifest(
     return manifest_path
 
 
-def main() -> None:
+def build_arg_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Run the NBA fantasy waiver-wire analysis workflow."
+    )
+
+    parser.add_argument(
+        "--run-mode",
+        choices=sorted(ALLOWED_RUN_MODES),
+        default="sample",
+        help="Use 'sample' for sample Flaim-style data or 'live' for manually captured live Flaim output.",
+    )
+
+    parser.add_argument(
+        "--punt-strategy",
+        default="balanced",
+        help="Named punt strategy to use for 9-category scoring.",
+    )
+
+    parser.add_argument(
+        "--weak-category-count",
+        type=int,
+        default=3,
+        help="Number of weak team categories to identify.",
+    )
+
+    parser.add_argument(
+        "--drop-candidate-count",
+        type=int,
+        default=5,
+        help="Number of rostered drop candidates to compare.",
+    )
+
+    parser.add_argument(
+        "--top-add-count",
+        type=int,
+        default=5,
+        help="Number of top free-agent adds to compare.",
+    )
+
+    parser.add_argument(
+        "--free-agent-path",
+        default=str(PROJECT_ROOT / "data" / "league_snapshots" / "flaim_free_agents_snapshot_sample.csv"),
+        help="Path to Flaim free-agent snapshot CSV.",
+    )
+
+    parser.add_argument(
+        "--roster-path",
+        default=str(PROJECT_ROOT / "data" / "league_snapshots" / "flaim_roster_snapshot_sample.csv"),
+        help="Path to Flaim roster snapshot CSV.",
+    )
+
+    parser.add_argument(
+        "--free-agent-projection-path",
+        default=str(PROJECT_ROOT / "data" / "interim" / "sample_player_projections.csv"),
+        help="Path to free-agent projection CSV.",
+    )
+
+    parser.add_argument(
+        "--roster-projection-path",
+        default=str(PROJECT_ROOT / "data" / "interim" / "sample_roster_projections.csv"),
+        help="Path to roster projection CSV.",
+    )
+
+    return parser
+
+
+def parse_args(args: list[str] | None = None) -> argparse.Namespace:
+    parser = build_arg_parser()
+    parsed_args = parser.parse_args(args=args)
+    parsed_args.run_mode = validate_run_mode(parsed_args.run_mode)
+    return parsed_args
+
+
+def main(args: list[str] | None = None) -> None:
+    parsed_args = parse_args(args=args)
+
     raw_dir = PROJECT_ROOT / "data" / "raw"
-    snapshot_dir = PROJECT_ROOT / "data" / "league_snapshots"
-    interim_dir = PROJECT_ROOT / "data" / "interim"
     output_dir = PROJECT_ROOT / "data" / "outputs"
     manifest_dir = PROJECT_ROOT / "data" / "run_manifests"
     prompt_dir = PROJECT_ROOT / "prompts"
@@ -469,23 +526,15 @@ def main() -> None:
 
     date_stamp = get_date_stamp()
 
-    # Default is sample until live Flaim output and real projections are used.
-    run_mode = "sample"
-
     raw_roster_path = raw_dir / "flaim_roster_raw_latest.json"
     raw_free_agents_path = raw_dir / "flaim_free_agents_raw_latest.json"
 
-    free_agent_path = snapshot_dir / "flaim_free_agents_snapshot_sample.csv"
-    free_agent_projection_path = interim_dir / "sample_player_projections.csv"
-    roster_path = snapshot_dir / "flaim_roster_snapshot_sample.csv"
-    roster_projection_path = interim_dir / "sample_roster_projections.csv"
+    free_agent_path = Path(parsed_args.free_agent_path)
+    roster_path = Path(parsed_args.roster_path)
+    free_agent_projection_path = Path(parsed_args.free_agent_projection_path)
+    roster_projection_path = Path(parsed_args.roster_projection_path)
 
     flaim_prompt_path = prompt_dir / "flaim_waiver_snapshot_capture.md"
-
-    punt_strategy = "balanced"
-    weak_category_count = 3
-    drop_candidate_count = 5
-    top_add_count = 5
 
     dated_output_path = output_dir / f"waiver_wire_report_{date_stamp}.md"
     latest_output_path = output_dir / "waiver_wire_report.md"
@@ -497,10 +546,10 @@ def main() -> None:
         roster_path=roster_path,
         roster_projection_path=roster_projection_path,
         output_path=dated_output_path,
-        punt_strategy=punt_strategy,
-        weak_category_count=weak_category_count,
-        drop_candidate_count=drop_candidate_count,
-        top_add_count=top_add_count,
+        punt_strategy=parsed_args.punt_strategy,
+        weak_category_count=parsed_args.weak_category_count,
+        drop_candidate_count=parsed_args.drop_candidate_count,
+        top_add_count=parsed_args.top_add_count,
     )
 
     latest_report_path = save_latest_copy(
@@ -517,7 +566,7 @@ def main() -> None:
     saved_manifest_path = save_run_manifest(
         manifest_path=manifest_path,
         run_date=date_stamp,
-        run_mode=run_mode,
+        run_mode=parsed_args.run_mode,
         raw_roster_path=raw_roster_path,
         raw_free_agents_path=raw_free_agents_path,
         free_agent_path=free_agent_path,
@@ -531,13 +580,17 @@ def main() -> None:
         pip_freeze_success=environment_exports["pip_freeze_success"],
         conda_env_export_success=environment_exports["conda_env_export_success"],
         flaim_prompt_path=flaim_prompt_path,
-        punt_strategy=punt_strategy,
-        weak_category_count=weak_category_count,
-        drop_candidate_count=drop_candidate_count,
-        top_add_count=top_add_count,
+        punt_strategy=parsed_args.punt_strategy,
+        weak_category_count=parsed_args.weak_category_count,
+        drop_candidate_count=parsed_args.drop_candidate_count,
+        top_add_count=parsed_args.top_add_count,
     )
 
-    print(f"\nRun mode: {run_mode}")
+    print(f"\nRun mode: {parsed_args.run_mode}")
+    print(f"Punt strategy: {parsed_args.punt_strategy}")
+    print(f"Weak category count: {parsed_args.weak_category_count}")
+    print(f"Drop candidate count: {parsed_args.drop_candidate_count}")
+    print(f"Top add count: {parsed_args.top_add_count}")
     print(f"Saved dated waiver-wire report to: {saved_report_path}")
     print(f"Saved latest waiver-wire report to: {latest_report_path}")
     print(f"Saved pip freeze export to: {environment_exports['pip_freeze']}")
