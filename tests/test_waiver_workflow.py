@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import sys
 
 import pytest
@@ -15,6 +16,7 @@ from scripts.run_waiver_analysis import (
     get_git_branch,
     get_git_commit_hash,
     get_git_is_dirty,
+    get_run_id,
     parse_args,
     run_waiver_analysis,
     save_latest_copy,
@@ -33,6 +35,12 @@ def test_validate_run_mode_accepts_sample_and_live():
 def test_validate_run_mode_rejects_invalid_value():
     with pytest.raises(ValueError):
         validate_run_mode("test")
+
+
+def test_get_run_id_returns_timestamp_pattern():
+    run_id = get_run_id()
+
+    assert re.match(r"^\d{4}_\d{2}_\d{2}_\d{6}$", run_id)
 
 
 def test_parse_args_defaults_to_sample_mode():
@@ -92,7 +100,7 @@ def test_run_waiver_analysis_creates_report_from_snapshot_csvs(tmp_path):
 
 
 def test_save_latest_copy_creates_latest_report(tmp_path):
-    source_path = tmp_path / "waiver_wire_report_2026_06_29.md"
+    source_path = tmp_path / "waiver_wire_report_2026_06_29_120000.md"
     latest_path = tmp_path / "waiver_wire_report.md"
 
     source_path.write_text("# Waiver-Wire Report\n", encoding="utf-8")
@@ -162,7 +170,7 @@ def test_get_environment_metadata_contains_required_fields():
 def test_save_package_environment_exports_creates_files(tmp_path):
     exports = save_package_environment_exports(
         output_dir=tmp_path,
-        date_stamp="2026_07_04",
+        run_id="2026_07_05_120000",
         project_root=PROJECT_ROOT,
     )
 
@@ -200,19 +208,19 @@ def test_get_flaim_capture_metadata_contains_league_context_and_run_mode(tmp_pat
     assert metadata["expected_raw_outputs"]["raw_free_agents_json"]["exists"] is True
 
 
-def test_save_run_manifest_creates_json_with_run_mode(tmp_path):
+def test_save_run_manifest_creates_json_with_run_id_and_run_mode(tmp_path):
     raw_roster_path = tmp_path / "flaim_roster_raw_latest.json"
     raw_free_agents_path = tmp_path / "flaim_free_agents_raw_latest.json"
     free_agent_path = tmp_path / "free_agents.csv"
     free_agent_projection_path = tmp_path / "free_agent_projections.csv"
     roster_path = tmp_path / "roster.csv"
     roster_projection_path = tmp_path / "roster_projections.csv"
-    report_path = tmp_path / "waiver_wire_report_2026_07_04.md"
+    report_path = tmp_path / "waiver_wire_report_2026_07_05_120000.md"
     latest_report_path = tmp_path / "waiver_wire_report.md"
-    pip_freeze_path = tmp_path / "pip_freeze_2026_07_04.txt"
-    conda_env_path = tmp_path / "conda_env_2026_07_04.yml"
+    pip_freeze_path = tmp_path / "pip_freeze_2026_07_05_120000.txt"
+    conda_env_path = tmp_path / "conda_env_2026_07_05_120000.yml"
     flaim_prompt_path = tmp_path / "flaim_waiver_snapshot_capture.md"
-    manifest_path = tmp_path / "waiver_run_manifest_2026_07_04.json"
+    manifest_path = tmp_path / "waiver_run_manifest_2026_07_05_120000.json"
 
     for path in [
         raw_roster_path,
@@ -230,7 +238,7 @@ def test_save_run_manifest_creates_json_with_run_mode(tmp_path):
         path.write_text("test content", encoding="utf-8")
 
     environment_metadata = {
-        "created_at": "2026-07-04T12:00:00+00:00",
+        "created_at": "2026-07-05T12:00:00+00:00",
         "project_root": str(PROJECT_ROOT),
         "script": "scripts/run_waiver_analysis.py",
         "command": "python scripts/run_waiver_analysis.py",
@@ -252,7 +260,8 @@ def test_save_run_manifest_creates_json_with_run_mode(tmp_path):
 
     saved_path = save_run_manifest(
         manifest_path=manifest_path,
-        run_date="2026_07_04",
+        run_id="2026_07_05_120000",
+        run_date="2026_07_05",
         run_mode="sample",
         raw_roster_path=raw_roster_path,
         raw_free_agents_path=raw_free_agents_path,
@@ -279,6 +288,8 @@ def test_save_run_manifest_creates_json_with_run_mode(tmp_path):
     manifest = json.loads(saved_path.read_text(encoding="utf-8"))
 
     assert manifest["workflow"] == "waiver_analysis"
+    assert manifest["run_id"] == "2026_07_05_120000"
+    assert manifest["run_date"] == "2026_07_05"
     assert manifest["run_mode"] == "sample"
     assert manifest["connector_capture"]["flaim"]["run_mode"] == "sample"
     assert manifest["connector_capture"]["flaim"]["connector"] == "Flaim Fantasy"
@@ -287,3 +298,4 @@ def test_save_run_manifest_creates_json_with_run_mode(tmp_path):
     assert manifest["connector_capture"]["flaim"]["prompt_file"]["exists"] is True
     assert manifest["environment_exports"]["pip_freeze"]["exists"] is True
     assert manifest["parameters"]["punt_strategy"] == "balanced"
+    assert manifest["outputs"]["run_report"]["exists"] is True

@@ -818,3 +818,33 @@ Date: 2026-07-04
 Use `run_mode` as the first explicit provenance flag in the waiver manifest.
 
 Future versions should add a command-line argument such as `--run-mode sample` or `--run-mode live`.
+
+---
+
+## Phase 3X — Run ID and Timestamped Manifest Assumptions
+
+Date: 2026-07-05
+
+### Current assumptions
+
+1. Every waiver-analysis run should receive a unique `run_id`.
+2. The `run_id` should use `YYYY_MM_DD_HHMMSS` format.
+3. Timestamped waiver reports should be preserved.
+4. Timestamped waiver manifests should be preserved.
+5. Timestamped package exports should be preserved.
+6. `data/outputs/waiver_wire_report.md` should remain the latest convenience copy.
+7. The manifest should record both `run_id` and `run_date`.
+
+### Known limitations
+
+1. The workflow still uses sample projections by default.
+2. The workflow still does not directly call Flaim from Python.
+3. The workflow still does not independently verify whether live inputs are truly live.
+4. The workflow does not yet include schedule volume or matchup context.
+5. The workflow does not yet clean up old run manifests or package exports.
+
+### Project decision
+
+Use timestamped run IDs to prevent same-day waiver runs from overwriting each other.
+
+Future versions should add a run index or manifest summary table so prior runs can be compared more easily.

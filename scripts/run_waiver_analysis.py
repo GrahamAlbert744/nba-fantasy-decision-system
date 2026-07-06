@@ -33,9 +33,6 @@ ALLOWED_RUN_MODES = {"sample", "live"}
 
 
 def validate_run_mode(run_mode: str) -> str:
-    """
-    Validate and normalize the waiver run mode.
-    """
     normalized = run_mode.strip().lower()
 
     if normalized not in ALLOWED_RUN_MODES:
@@ -47,6 +44,14 @@ def validate_run_mode(run_mode: str) -> str:
 
 def get_date_stamp() -> str:
     return datetime.now().strftime("%Y_%m_%d")
+
+
+def get_run_id() -> str:
+    """
+    Return a timestamped run ID so multiple same-day runs do not overwrite
+    each other.
+    """
+    return datetime.now().strftime("%Y_%m_%d_%H%M%S")
 
 
 def get_created_at_timestamp() -> str:
@@ -137,13 +142,13 @@ def save_text_file(path: Path, text: str) -> Path:
 
 def save_package_environment_exports(
     output_dir: Path,
-    date_stamp: str,
+    run_id: str,
     project_root: Path = PROJECT_ROOT,
 ) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    pip_freeze_path = output_dir / f"pip_freeze_{date_stamp}.txt"
-    conda_env_path = output_dir / f"conda_env_{date_stamp}.yml"
+    pip_freeze_path = output_dir / f"pip_freeze_{run_id}.txt"
+    conda_env_path = output_dir / f"conda_env_{run_id}.yml"
 
     pip_success, pip_output = run_command_capture(
         [sys.executable, "-m", "pip", "freeze"],
@@ -350,6 +355,7 @@ def save_latest_copy(source_path: Path, latest_path: Path) -> Path:
 
 def save_run_manifest(
     manifest_path: Path,
+    run_id: str,
     run_date: str,
     run_mode: str,
     raw_roster_path: Path,
@@ -377,6 +383,7 @@ def save_run_manifest(
         environment_metadata = get_environment_metadata()
 
     manifest = {
+        "run_id": run_id,
         "run_date": run_date,
         "run_mode": validated_run_mode,
         "workflow": "waiver_analysis",
@@ -408,7 +415,7 @@ def save_run_manifest(
             "roster_projection_file": file_record(roster_projection_path),
         },
         "outputs": {
-            "dated_report": file_record(report_path),
+            "run_report": file_record(report_path),
             "latest_report": file_record(latest_report_path),
         },
         "parameters": {
@@ -481,13 +488,23 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     parser.add_argument(
         "--free-agent-path",
-        default=str(PROJECT_ROOT / "data" / "league_snapshots" / "flaim_free_agents_snapshot_sample.csv"),
+        default=str(
+            PROJECT_ROOT
+            / "data"
+            / "league_snapshots"
+            / "flaim_free_agents_snapshot_sample.csv"
+        ),
         help="Path to Flaim free-agent snapshot CSV.",
     )
 
     parser.add_argument(
         "--roster-path",
-        default=str(PROJECT_ROOT / "data" / "league_snapshots" / "flaim_roster_snapshot_sample.csv"),
+        default=str(
+            PROJECT_ROOT
+            / "data"
+            / "league_snapshots"
+            / "flaim_roster_snapshot_sample.csv"
+        ),
         help="Path to Flaim roster snapshot CSV.",
     )
 
@@ -524,7 +541,8 @@ def main(args: list[str] | None = None) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_dir.mkdir(parents=True, exist_ok=True)
 
-    date_stamp = get_date_stamp()
+    run_id = get_run_id()
+    date_stamp = run_id[:10]
 
     raw_roster_path = raw_dir / "flaim_roster_raw_latest.json"
     raw_free_agents_path = raw_dir / "flaim_free_agents_raw_latest.json"
@@ -536,16 +554,16 @@ def main(args: list[str] | None = None) -> None:
 
     flaim_prompt_path = prompt_dir / "flaim_waiver_snapshot_capture.md"
 
-    dated_output_path = output_dir / f"waiver_wire_report_{date_stamp}.md"
+    run_output_path = output_dir / f"waiver_wire_report_{run_id}.md"
     latest_output_path = output_dir / "waiver_wire_report.md"
-    manifest_path = manifest_dir / f"waiver_run_manifest_{date_stamp}.json"
+    manifest_path = manifest_dir / f"waiver_run_manifest_{run_id}.json"
 
     saved_report_path = run_waiver_analysis(
         free_agent_path=free_agent_path,
         free_agent_projection_path=free_agent_projection_path,
         roster_path=roster_path,
         roster_projection_path=roster_projection_path,
-        output_path=dated_output_path,
+        output_path=run_output_path,
         punt_strategy=parsed_args.punt_strategy,
         weak_category_count=parsed_args.weak_category_count,
         drop_candidate_count=parsed_args.drop_candidate_count,
@@ -559,12 +577,13 @@ def main(args: list[str] | None = None) -> None:
 
     environment_exports = save_package_environment_exports(
         output_dir=manifest_dir,
-        date_stamp=date_stamp,
+        run_id=run_id,
         project_root=PROJECT_ROOT,
     )
 
     saved_manifest_path = save_run_manifest(
         manifest_path=manifest_path,
+        run_id=run_id,
         run_date=date_stamp,
         run_mode=parsed_args.run_mode,
         raw_roster_path=raw_roster_path,
@@ -586,12 +605,13 @@ def main(args: list[str] | None = None) -> None:
         top_add_count=parsed_args.top_add_count,
     )
 
-    print(f"\nRun mode: {parsed_args.run_mode}")
+    print(f"\nRun ID: {run_id}")
+    print(f"Run mode: {parsed_args.run_mode}")
     print(f"Punt strategy: {parsed_args.punt_strategy}")
     print(f"Weak category count: {parsed_args.weak_category_count}")
     print(f"Drop candidate count: {parsed_args.drop_candidate_count}")
     print(f"Top add count: {parsed_args.top_add_count}")
-    print(f"Saved dated waiver-wire report to: {saved_report_path}")
+    print(f"Saved run waiver-wire report to: {saved_report_path}")
     print(f"Saved latest waiver-wire report to: {latest_report_path}")
     print(f"Saved pip freeze export to: {environment_exports['pip_freeze']}")
     print(f"Saved conda env export to: {environment_exports['conda_env_export']}")

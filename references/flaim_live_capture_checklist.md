@@ -606,3 +606,14 @@ For sample development runs:
 
 ```bat
 python scripts\run_waiver_analysis.py --run-mode sample
+
+---
+
+## Run IDs and timestamped outputs
+
+The waiver workflow now creates a unique run ID for each execution.
+
+Run ID format:
+
+```text
+YYYY_MM_DD_HHMMSS
