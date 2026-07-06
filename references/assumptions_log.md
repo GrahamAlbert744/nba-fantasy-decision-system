@@ -848,3 +848,33 @@ Date: 2026-07-05
 Use timestamped run IDs to prevent same-day waiver runs from overwriting each other.
 
 Future versions should add a run index or manifest summary table so prior runs can be compared more easily.
+
+
+---
+
+## Phase 3Y — Waiver Manifest Index Assumptions
+
+Date: 2026-07-06
+
+### Current assumptions
+
+1. Every waiver-analysis run should append one row to a manifest index CSV.
+2. The manifest index should be stored at `data/run_manifests/waiver_run_manifest_index.csv`.
+3. The index should include run ID, run date, run mode, manifest path, report path, parameters, Git metadata, and package metadata.
+4. The timestamped JSON manifest remains the authoritative audit artifact.
+5. The CSV index is a convenience artifact for browsing and comparing runs.
+
+### Known limitations
+
+1. The index does not yet deduplicate repeated run IDs.
+2. The index does not yet summarize recommendation outputs.
+3. The index does not yet include top add/drop recommendation names.
+4. The index does not yet include team category weakness summary.
+5. The workflow still uses sample projections by default.
+6. The workflow still does not directly call Flaim from Python.
+
+### Project decision
+
+Maintain a compact waiver run index so prior waiver reports, manifests, and run parameters can be found quickly.
+
+Future versions should add recommendation summary fields to the index.

@@ -617,3 +617,13 @@ Run ID format:
 
 ```text
 YYYY_MM_DD_HHMMSS
+
+
+---
+
+## Waiver manifest index
+
+The waiver workflow now appends each run to:
+
+```text
+data/run_manifests/waiver_run_manifest_index.csv

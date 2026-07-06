@@ -3,12 +3,15 @@ from pathlib import Path
 import re
 import sys
 
+import pandas as pd
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.run_waiver_analysis import (
+    append_manifest_index,
+    build_manifest_index_record,
     calculate_file_sha256,
     file_record,
     get_environment_metadata,
@@ -40,7 +43,7 @@ def test_validate_run_mode_rejects_invalid_value():
 def test_get_run_id_returns_timestamp_pattern():
     run_id = get_run_id()
 
-    assert re.match(r"^\d{4}_\d{2}_\d{2}_\d{6}$", run_id)
+    assert re.match(r"^\d{4}_\d{2}_\d{2}_\d{2}\d{2}\d{2}$", run_id)
 
 
 def test_parse_args_defaults_to_sample_mode():
@@ -170,7 +173,7 @@ def test_get_environment_metadata_contains_required_fields():
 def test_save_package_environment_exports_creates_files(tmp_path):
     exports = save_package_environment_exports(
         output_dir=tmp_path,
-        run_id="2026_07_05_120000",
+        run_id="2026_07_06_120000",
         project_root=PROJECT_ROOT,
     )
 
@@ -208,6 +211,81 @@ def test_get_flaim_capture_metadata_contains_league_context_and_run_mode(tmp_pat
     assert metadata["expected_raw_outputs"]["raw_free_agents_json"]["exists"] is True
 
 
+def test_build_manifest_index_record_contains_expected_fields(tmp_path):
+    environment_metadata = {
+        "created_at": "2026-07-06T12:00:00+00:00",
+        "git_commit_hash": "abc123",
+        "git_branch": "main",
+        "git_is_dirty": False,
+        "python_version": "3.11.test",
+        "pandas_version": "2.test",
+    }
+
+    record = build_manifest_index_record(
+        run_id="2026_07_06_120000",
+        run_date="2026_07_06",
+        run_mode="sample",
+        manifest_path=tmp_path / "manifest.json",
+        report_path=tmp_path / "report.md",
+        latest_report_path=tmp_path / "waiver_wire_report.md",
+        punt_strategy="balanced",
+        weak_category_count=3,
+        drop_candidate_count=5,
+        top_add_count=5,
+        environment_metadata=environment_metadata,
+    )
+
+    assert record["run_id"] == "2026_07_06_120000"
+    assert record["run_date"] == "2026_07_06"
+    assert record["run_mode"] == "sample"
+    assert record["workflow"] == "waiver_analysis"
+    assert record["punt_strategy"] == "balanced"
+    assert record["git_commit_hash"] == "abc123"
+    assert record["git_branch"] == "main"
+    assert record["git_is_dirty"] is False
+
+
+def test_append_manifest_index_creates_and_appends_rows(tmp_path):
+    index_path = tmp_path / "waiver_run_manifest_index.csv"
+
+    first_record = {
+        "run_id": "2026_07_06_120000",
+        "run_date": "2026_07_06",
+        "run_mode": "sample",
+        "workflow": "waiver_analysis",
+        "created_at": "2026-07-06T12:00:00+00:00",
+        "manifest_path": "manifest_1.json",
+        "report_path": "report_1.md",
+        "latest_report_path": "waiver_wire_report.md",
+        "punt_strategy": "balanced",
+        "weak_category_count": 3,
+        "drop_candidate_count": 5,
+        "top_add_count": 5,
+        "git_commit_hash": "abc123",
+        "git_branch": "main",
+        "git_is_dirty": False,
+        "python_version": "3.11.test",
+        "pandas_version": "2.test",
+    }
+
+    second_record = first_record.copy()
+    second_record["run_id"] = "2026_07_06_120100"
+    second_record["manifest_path"] = "manifest_2.json"
+    second_record["report_path"] = "report_2.md"
+
+    append_manifest_index(index_path=index_path, record=first_record)
+    append_manifest_index(index_path=index_path, record=second_record)
+
+    index = pd.read_csv(index_path)
+
+    assert index_path.exists()
+    assert len(index) == 2
+    assert list(index["run_id"]) == [
+        "2026_07_06_120000",
+        "2026_07_06_120100",
+    ]
+
+
 def test_save_run_manifest_creates_json_with_run_id_and_run_mode(tmp_path):
     raw_roster_path = tmp_path / "flaim_roster_raw_latest.json"
     raw_free_agents_path = tmp_path / "flaim_free_agents_raw_latest.json"
@@ -215,12 +293,12 @@ def test_save_run_manifest_creates_json_with_run_id_and_run_mode(tmp_path):
     free_agent_projection_path = tmp_path / "free_agent_projections.csv"
     roster_path = tmp_path / "roster.csv"
     roster_projection_path = tmp_path / "roster_projections.csv"
-    report_path = tmp_path / "waiver_wire_report_2026_07_05_120000.md"
+    report_path = tmp_path / "waiver_wire_report_2026_07_06_120000.md"
     latest_report_path = tmp_path / "waiver_wire_report.md"
-    pip_freeze_path = tmp_path / "pip_freeze_2026_07_05_120000.txt"
-    conda_env_path = tmp_path / "conda_env_2026_07_05_120000.yml"
+    pip_freeze_path = tmp_path / "pip_freeze_2026_07_06_120000.txt"
+    conda_env_path = tmp_path / "conda_env_2026_07_06_120000.yml"
     flaim_prompt_path = tmp_path / "flaim_waiver_snapshot_capture.md"
-    manifest_path = tmp_path / "waiver_run_manifest_2026_07_05_120000.json"
+    manifest_path = tmp_path / "waiver_run_manifest_2026_07_06_120000.json"
 
     for path in [
         raw_roster_path,
@@ -238,7 +316,7 @@ def test_save_run_manifest_creates_json_with_run_id_and_run_mode(tmp_path):
         path.write_text("test content", encoding="utf-8")
 
     environment_metadata = {
-        "created_at": "2026-07-05T12:00:00+00:00",
+        "created_at": "2026-07-06T12:00:00+00:00",
         "project_root": str(PROJECT_ROOT),
         "script": "scripts/run_waiver_analysis.py",
         "command": "python scripts/run_waiver_analysis.py",
@@ -260,8 +338,8 @@ def test_save_run_manifest_creates_json_with_run_id_and_run_mode(tmp_path):
 
     saved_path = save_run_manifest(
         manifest_path=manifest_path,
-        run_id="2026_07_05_120000",
-        run_date="2026_07_05",
+        run_id="2026_07_06_120000",
+        run_date="2026_07_06",
         run_mode="sample",
         raw_roster_path=raw_roster_path,
         raw_free_agents_path=raw_free_agents_path,
@@ -288,8 +366,8 @@ def test_save_run_manifest_creates_json_with_run_id_and_run_mode(tmp_path):
     manifest = json.loads(saved_path.read_text(encoding="utf-8"))
 
     assert manifest["workflow"] == "waiver_analysis"
-    assert manifest["run_id"] == "2026_07_05_120000"
-    assert manifest["run_date"] == "2026_07_05"
+    assert manifest["run_id"] == "2026_07_06_120000"
+    assert manifest["run_date"] == "2026_07_06"
     assert manifest["run_mode"] == "sample"
     assert manifest["connector_capture"]["flaim"]["run_mode"] == "sample"
     assert manifest["connector_capture"]["flaim"]["connector"] == "Flaim Fantasy"

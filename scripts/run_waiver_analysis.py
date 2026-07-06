@@ -353,6 +353,67 @@ def save_latest_copy(source_path: Path, latest_path: Path) -> Path:
     return latest_path
 
 
+def build_manifest_index_record(
+    run_id: str,
+    run_date: str,
+    run_mode: str,
+    manifest_path: Path,
+    report_path: Path,
+    latest_report_path: Path,
+    punt_strategy: str,
+    weak_category_count: int,
+    drop_candidate_count: int,
+    top_add_count: int,
+    environment_metadata: dict,
+) -> dict:
+    """
+    Build one compact CSV row for the waiver run index.
+    """
+    return {
+        "run_id": run_id,
+        "run_date": run_date,
+        "run_mode": validate_run_mode(run_mode),
+        "workflow": "waiver_analysis",
+        "created_at": environment_metadata.get("created_at"),
+        "manifest_path": str(manifest_path),
+        "report_path": str(report_path),
+        "latest_report_path": str(latest_report_path),
+        "punt_strategy": punt_strategy,
+        "weak_category_count": weak_category_count,
+        "drop_candidate_count": drop_candidate_count,
+        "top_add_count": top_add_count,
+        "git_commit_hash": environment_metadata.get("git_commit_hash"),
+        "git_branch": environment_metadata.get("git_branch"),
+        "git_is_dirty": environment_metadata.get("git_is_dirty"),
+        "python_version": environment_metadata.get("python_version"),
+        "pandas_version": environment_metadata.get("pandas_version"),
+    }
+
+
+def append_manifest_index(
+    index_path: Path,
+    record: dict,
+) -> Path:
+    """
+    Append one waiver-run row to the manifest index CSV.
+
+    If the index does not exist, create it.
+    """
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+
+    new_row = pd.DataFrame([record])
+
+    if index_path.exists():
+        existing = pd.read_csv(index_path)
+        combined = pd.concat([existing, new_row], ignore_index=True)
+    else:
+        combined = new_row
+
+    combined.to_csv(index_path, index=False)
+
+    return index_path
+
+
 def save_run_manifest(
     manifest_path: Path,
     run_id: str,
@@ -557,6 +618,7 @@ def main(args: list[str] | None = None) -> None:
     run_output_path = output_dir / f"waiver_wire_report_{run_id}.md"
     latest_output_path = output_dir / "waiver_wire_report.md"
     manifest_path = manifest_dir / f"waiver_run_manifest_{run_id}.json"
+    manifest_index_path = manifest_dir / "waiver_run_manifest_index.csv"
 
     saved_report_path = run_waiver_analysis(
         free_agent_path=free_agent_path,
@@ -581,6 +643,8 @@ def main(args: list[str] | None = None) -> None:
         project_root=PROJECT_ROOT,
     )
 
+    environment_metadata = get_environment_metadata()
+
     saved_manifest_path = save_run_manifest(
         manifest_path=manifest_path,
         run_id=run_id,
@@ -603,6 +667,26 @@ def main(args: list[str] | None = None) -> None:
         weak_category_count=parsed_args.weak_category_count,
         drop_candidate_count=parsed_args.drop_candidate_count,
         top_add_count=parsed_args.top_add_count,
+        environment_metadata=environment_metadata,
+    )
+
+    index_record = build_manifest_index_record(
+        run_id=run_id,
+        run_date=date_stamp,
+        run_mode=parsed_args.run_mode,
+        manifest_path=saved_manifest_path,
+        report_path=saved_report_path,
+        latest_report_path=latest_report_path,
+        punt_strategy=parsed_args.punt_strategy,
+        weak_category_count=parsed_args.weak_category_count,
+        drop_candidate_count=parsed_args.drop_candidate_count,
+        top_add_count=parsed_args.top_add_count,
+        environment_metadata=environment_metadata,
+    )
+
+    saved_index_path = append_manifest_index(
+        index_path=manifest_index_path,
+        record=index_record,
     )
 
     print(f"\nRun ID: {run_id}")
@@ -616,6 +700,7 @@ def main(args: list[str] | None = None) -> None:
     print(f"Saved pip freeze export to: {environment_exports['pip_freeze']}")
     print(f"Saved conda env export to: {environment_exports['conda_env_export']}")
     print(f"Saved waiver run manifest to: {saved_manifest_path}")
+    print(f"Updated waiver manifest index at: {saved_index_path}")
 
 
 if __name__ == "__main__":
