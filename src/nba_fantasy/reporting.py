@@ -12,6 +12,20 @@ from pathlib import Path
 import pandas as pd
 
 
+RUN_MODE_DISCLAIMERS = {
+    "sample": (
+        "Run mode: **sample**. This report was built from sample Flaim-style data "
+        "and/or sample projections. Treat it as a pipeline test only. "
+        "Do not use it for real roster moves."
+    ),
+    "live": (
+        "Run mode: **live**. This report was built from live-captured Flaim data. "
+        "It is decision support, not autopilot -- confirm projections and injury "
+        "status are current and complete human review before making a real roster move."
+    ),
+}
+
+
 CATEGORY_LABELS = {
     "pts_z": "Points",
     "reb_z": "Rebounds",
@@ -78,6 +92,7 @@ def build_waiver_report(
     drop_candidates: pd.DataFrame,
     recommendations: pd.DataFrame,
     title: str = "Sample Waiver-Wire Report",
+    run_mode: str = "sample",
 ) -> str:
     """
     Build a human-readable markdown waiver report.
@@ -94,12 +109,20 @@ def build_waiver_report(
         DataFrame of add/drop recommendations.
     title:
         Report title.
+    run_mode:
+        "sample" or "live". Controls the trust-level disclaimer shown in the
+        report so a human reviewer always knows whether this run is a
+        pipeline test or real decision support.
 
     Returns
     -------
     str
         Markdown report.
     """
+    run_mode_disclaimer = RUN_MODE_DISCLAIMERS.get(
+        run_mode,
+        RUN_MODE_DISCLAIMERS["sample"],
+    )
     weak_category_labels = [
         format_category_name(category) for category in weak_categories
     ]
@@ -126,10 +149,7 @@ def build_waiver_report(
         "tiers, and confidence labels."
     )
     report_sections.append("")
-    report_sections.append(
-        "This is still a proof-of-concept report based on sample projection data. "
-        "It should not yet be treated as live fantasy advice."
-    )
+    report_sections.append(run_mode_disclaimer)
 
     report_sections.append("")
     report_sections.append("## Weak categories")

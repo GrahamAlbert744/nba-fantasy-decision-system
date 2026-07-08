@@ -11,6 +11,8 @@ from nba_fantasy.data_quality import (
     validate_required_columns,
     validate_numeric_columns,
     validate_no_missing_values,
+    validate_percentage_ranges,
+    validate_non_negative_stats,
 )
 
 
@@ -63,6 +65,46 @@ def test_validate_no_missing_values_raises_for_missing_values():
 
     with pytest.raises(ValueError, match="Missing values found"):
         validate_no_missing_values(df)
+
+
+def test_validate_percentage_ranges_raises_for_out_of_range_pct():
+    df = valid_player_df()
+    df.loc[0, "fg_pct"] = 1.5
+
+    with pytest.raises(ValueError, match="Percentage columns outside 0-1 range"):
+        validate_percentage_ranges(df)
+
+
+def test_validate_percentage_ranges_raises_for_negative_pct():
+    df = valid_player_df()
+    df.loc[0, "ft_pct"] = -0.1
+
+    with pytest.raises(ValueError, match="Percentage columns outside 0-1 range"):
+        validate_percentage_ranges(df)
+
+
+def test_validate_percentage_ranges_accepts_valid_data():
+    validate_percentage_ranges(valid_player_df())
+
+
+def test_validate_non_negative_stats_raises_for_negative_counting_stat():
+    df = valid_player_df()
+    df.loc[0, "pts"] = -5
+
+    with pytest.raises(ValueError, match="Negative values found"):
+        validate_non_negative_stats(df)
+
+
+def test_validate_non_negative_stats_accepts_valid_data():
+    validate_non_negative_stats(valid_player_df())
+
+
+def test_validate_player_scoring_input_rejects_invalid_percentage():
+    df = valid_player_df()
+    df.loc[0, "fg_pct"] = 1.2
+
+    with pytest.raises(ValueError, match="Percentage columns outside 0-1 range"):
+        validate_player_scoring_input(df)
 
 
 def test_validate_player_scoring_input_accepts_valid_data():

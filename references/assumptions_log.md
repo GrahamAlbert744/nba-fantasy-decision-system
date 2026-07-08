@@ -877,4 +877,64 @@ Date: 2026-07-06
 
 Maintain a compact waiver run index so prior waiver reports, manifests, and run parameters can be found quickly.
 
+---
+
+## Audit Pass — Compliance Review Against project_full_instructions.md
+
+Date: 2026-07-07
+
+### Findings and fixes
+
+1. `classify_confidence()` in `recommendations.py` flagged injury risk using substring
+   matching (`"O" in status`), which false-positives on any status containing the
+   letter O (e.g. "PROBABLE", "DOUBTFUL"). Changed to exact-match against a fixed
+   `INJURY_STATUS_FLAGS` set.
+2. `validate_player_scoring_input()` in `data_quality.py` did not enforce the
+   `fg_pct_outside_0_to_1`, `ft_pct_outside_0_to_1`, or `negative_counting_stats`
+   reject rules from the projection/data-quality-gate sections of the instructions.
+   Added `validate_percentage_ranges()` and `validate_non_negative_stats()`.
+3. `build_waiver_report()` always printed a hardcoded "sample data, not live advice"
+   disclaimer regardless of actual run mode, so a human reviewing a live-mode report
+   had no in-report signal of trust level. Added a `run_mode` parameter with
+   sample/live disclaimer text matching the `final_decision_rule` trust levels, and
+   wired `run_mode` through `run_waiver_analysis()` / `main()` in
+   `scripts/run_waiver_analysis.py`.
+4. `data/interim/sample_player_projections.csv`, `data/interim/sample_roster_projections.csv`,
+   and the `*sample*.csv` league snapshots were never tracked in git despite being
+   explicitly listed as files that should usually be committed. The default CLI
+   arguments in `run_waiver_analysis.py` point at these exact paths, so a fresh clone
+   could not run the sample pipeline. Added `.gitignore` negation rules to track them.
+5. `data/run_manifests/` had no `.gitignore` entry at all (not ignored, never
+   committed), so every run accumulated untracked noise. Added an ignore rule that
+   excludes per-run `pip_freeze`/`conda_env`/timestamped manifest files by default
+   but keeps `waiver_run_manifest_index.csv` tracked as the convenience audit trail.
+6. `scripts/__init__.py` existed locally (required for `tests/test_waiver_workflow.py`
+   to import `scripts.run_waiver_analysis` as a package) but was never committed.
+   Staged for commit.
+7. Removed 7 stale numbered prompt files (`01_flaim_league_audit.md` through
+   `08_draftkings_schedule_context.md`, excluding `02_player_value_model_review.md`)
+   that were earlier, less detailed duplicates of the canonical prompts already
+   documented in `prompts/README.md`. Added the two prompts missing from
+   `prompts/README.md`/`prompts/file_list.txt` (`flaim_waiver_snapshot_capture.md`,
+   `02_player_value_model_review.md`).
+8. Copied the canonical `project_full_instructions.md` into `references/`, since that
+   path is listed as a required preflight config file but did not exist locally.
+
+### Known limitations (not addressed in this pass)
+
+1. `snapshots.py` does not yet implement the snapshot `reject_or_hold_if`/`flag_if`
+   rules from the Raw JSON to Snapshot stage (missing player name, duplicate player
+   with conflicting metadata, missing roster slot, missing team context for live
+   runs, injury status/position/id/key/percent-owned flags). This is a real gap
+   against current-stage instructions, not a future-phase item, and should be
+   scoped as its own phase.
+2. Phase_3Z (recommendation summary fields in the manifest index: top_add, top_drop,
+   best_value_delta, weak_categories, recommendation_count, high_confidence_count)
+   is still open, as previously noted.
+
+### Project decision
+
+Treat this as a corrective audit pass rather than a new numbered phase, since it
+fixes gaps against already-completed phases rather than adding new functionality.
+
 Future versions should add recommendation summary fields to the index.

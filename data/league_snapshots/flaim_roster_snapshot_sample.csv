@@ -1,0 +1,16 @@
+player_key,player_id,player,team,position,status,roster_slot,fantasy_team_key,fantasy_team_name,owner_name
+466.p.6580,6580,Ayo Dosunmu,MIN,"PG,SG,SF",,PG,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6032,6032,Grayson Allen,CHA,"PG,SG,SF",,SG,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6696,6696,Bennedict Mathurin,LAC,"SG,SF",,G,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6403,6403,Devin Vassell,SAS,"SG,SF",,SF,466.l.3706.t.9,Dame Time Management,Graham
+466.p.4614,4614,DeMar DeRozan,SAC,"SF,PF",GTD,PF,466.l.3706.t.9,Dame Time Management,Graham
+466.p.10104,10104,Brandon Miller,CHA,"SF,PF",GTD,F,466.l.3706.t.9,Dame Time Management,Graham
+466.p.5471,5471,Myles Turner,MIL,C,GTD,C,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6253,6253,Naz Reid,CHA,"PF,C",,C,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6754,6754,Julian Champagnie,SAS,"SG,SF",,Util,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6702,6702,Jalen Williams,OKC,"SF,PF",GTD,Util,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6169,6169,Coby White,CHA,"PG,SG",,BN,466.l.3706.t.9,Dame Time Management,Graham
+466.p.5769,5769,Lauri Markkanen,UTA,"SF,PF",GTD,BN,466.l.3706.t.9,Dame Time Management,Graham
+466.p.10095,10095,Anthony Black,ORL,"PG,SG,SF",,BN,466.l.3706.t.9,Dame Time Management,Graham
+466.p.6035,6035,Anfernee Simons,CHI,"PG,SG",GTD,IL,466.l.3706.t.9,Dame Time Management,Graham
+466.p.5663,5663,Ivica Zubac,IND,C,GTD,IL,466.l.3706.t.9,Dame Time Management,Graham

@@ -1,4 +1,5 @@
 prompts/README.md
+prompts/02_player_value_model_review.md
 prompts/draftkings_schedule_context.md
 prompts/flaim_draft_assistant.md
 prompts/flaim_drop_candidates.md
@@ -11,6 +12,7 @@ prompts/flaim_roster_snapshot.md
 prompts/flaim_start_sit.md
 prompts/flaim_trade_finder.md
 prompts/flaim_trade_offer_evaluator.md
+prompts/flaim_waiver_snapshot_capture.md
 prompts/flaim_waiver_wire.md
 prompts/flaim_weekly_matchup_audit.md
 prompts/project_audit.md

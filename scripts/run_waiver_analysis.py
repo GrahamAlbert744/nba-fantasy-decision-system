@@ -285,6 +285,7 @@ def run_waiver_analysis(
     weak_category_count: int = 3,
     drop_candidate_count: int = 5,
     top_add_count: int = 5,
+    run_mode: str = "sample",
 ) -> Path:
     free_agents = pd.read_csv(free_agent_path)
     free_agent_projections = pd.read_csv(free_agent_projection_path)
@@ -337,6 +338,7 @@ def run_waiver_analysis(
         drop_candidates=drop_candidates,
         recommendations=labeled_recommendations,
         title="Waiver-Wire Report",
+        run_mode=run_mode,
     )
 
     saved_path = save_markdown_report(
@@ -630,6 +632,7 @@ def main(args: list[str] | None = None) -> None:
         weak_category_count=parsed_args.weak_category_count,
         drop_candidate_count=parsed_args.drop_candidate_count,
         top_add_count=parsed_args.top_add_count,
+        run_mode=parsed_args.run_mode,
     )
 
     latest_report_path = save_latest_copy(

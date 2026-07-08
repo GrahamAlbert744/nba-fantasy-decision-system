@@ -20,6 +20,7 @@ data/external/*
 data/league_snapshots/*
 data/draft_boards/*
 data/outputs/*
+data/run_manifests/*
 
 # Keep folder structure
 !data/raw/.gitkeep
@@ -29,6 +30,18 @@ data/outputs/*
 !data/league_snapshots/.gitkeep
 !data/draft_boards/.gitkeep
 !data/outputs/.gitkeep
+!data/run_manifests/.gitkeep
+
+# Small sample data required to reproduce the sample-mode pipeline
+# (see project_full_instructions.md section 16: "Files That Should Usually Be Committed")
+!data/interim/sample_player_projections.csv
+!data/interim/sample_roster_projections.csv
+!data/league_snapshots/*sample*.csv
+
+# Manifest index is a small, cumulative audit trail -- keep it tracked.
+# Per-run pip_freeze/conda_env exports and per-run timestamped manifests are
+# noisy and excluded by default; commit specific examples manually if needed.
+!data/run_manifests/waiver_run_manifest_index.csv
 
 # OS
 .DS_Store
