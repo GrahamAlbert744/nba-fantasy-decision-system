@@ -63,6 +63,16 @@ Expected categories:
 
 The scoring model will begin with basic z-score category values, then improve over time by adding volume-weighted percentage impact, punt strategy support, replacement value, injury risk, and schedule effects.
 
+### Points leagues (merged from `nba-fantasy`, 2026-11-29)
+
+If the league uses **points** scoring instead, `src/nba_fantasy/points.py` ranks players by projected points (the league's real per-stat values) × a durability multiplier (floored at 0.6):
+
+```bash
+python scripts/rank_points_draft_board.py --run-mode sample   # mock data in data/raw/points_league/
+```
+
+The `draft-cheatsheet` skill (`.claude/skills/`) checks the league format through Flaim and runs the right path. The `news-scanner` and `trade-proposer` agents (`.claude/agents/`) run on request. The 2026-27 format isn't confirmed yet; sync the league at flaim.app/leagues.
+
 ---
 
 ## Main Decision Modules
