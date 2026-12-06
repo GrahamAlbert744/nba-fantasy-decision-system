@@ -1,5 +1,23 @@
 # NBA Fantasy Decision System
 
+## Purpose card
+- **Question:** Over a full season, do category z-scores plus live league context (from
+  Flaim) produce better waiver, start/sit and trade decisions than my gut?
+- **Why I care:** my Yahoo league, and a low-stakes place to practise models,
+  connectors and subagents.
+- **Hypotheses (draft):**
+  - Model-picked waiver adds gain more category value over the following 4 weeks than
+    the adds I'd have made myself.
+  - Streaming by games-per-week wins more counting categories than holding.
+- **Data:** the Flaim connector (league, rosters, free agents, matchups) and a projection
+  source (to be chosen).
+- **Artifact + audience:** a weekly team dashboard, for me and my league mates.
+- **Status:** parked (2026-12-06). The league format for 2026-27 (points or
+  9-category) is unconfirmed.
+- **Tools this teaches:** Flaim connector pagination, subagents (news-scanner), a
+  scheduled weekly run.
+- Method: [../standards/research-lifecycle.md](../standards/research-lifecycle.md)
+
 A Python + connector-assisted decision system for making data-informed decisions in a Yahoo NBA fantasy basketball league.
 
 This project is designed to support a full fantasy basketball season, including draft preparation, weekly lineup decisions, waiver-wire decisions, drop decisions, and trade evaluation.

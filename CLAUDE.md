@@ -6,6 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A decision-support system for a 10-team Yahoo NBA head-to-head league. It covers the draft, weekly start/sit choices, waiver adds, drops and trades. League context comes from the **Flaim** fantasy connector (`mcp__1edb8835...`). Python handles projections, scoring and the add/drop logic. `README.md` has the full module specs.
 
+**Purpose, hypotheses and status:** see the Purpose card at the top of `README.md`. The
+work follows `../standards/research-lifecycle.md`.
+
 **This is the only NBA repo.** On 2026-11-29 the separate `nba-fantasy` repo (points-league draft tools, commit a5edce4) was merged in here and retired. The merged pieces are the points module, the draft-cheatsheet skill, and the news-scanner and trade-proposer agents.
 
 **League format is unconfirmed for 2026-27.** The 2025-26 test league was **9-category**, and nba-fantasy assumed **points**. As of 2026-11-29, Flaim shows no current-season league until Graham syncs at https://flaim.app/leagues ("Sync all"). Check `get_league_info` → scoring type before building or giving advice. Both formats are supported:
