@@ -4,10 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project is
 
-A decision-support system for a 10-team Yahoo NBA head-to-head league. It covers the draft, weekly start/sit choices, waiver adds, drops and trades. League context comes from the **Flaim** fantasy connector (`mcp__1edb8835...`). Python handles projections, scoring and the add/drop logic. `README.md` has the full module specs.
+**Since 2026-12-09 this repo is an NBA analytics lab with two tracks. Read `intent.md` first.**
 
-**Purpose, hypotheses and status:** see the Purpose card at the top of `README.md`. The
-work follows `../standards/research-lifecycle.md`.
+1. **Analytics track (active, exploratory phase).** Learn about the NBA from numbers (stats, play-by-play, awards voting, injuries) and text (YouTube transcripts, news). Then predict outcomes for **active players**, using historical players as analogs: breakouts, MVP odds, the "most average player", future performance and fantasy points.
+2. **Fantasy track (the original system).** Decision support for a 10-team Yahoo NBA head-to-head league: draft, start/sit, waivers, drops and trades. League context comes from the **Flaim** fantasy connector (`mcp__1edb8835...`). `README.md` has the module specs.
+
+**Purpose, hypotheses and status:** `intent.md`, plus the Purpose card at the top of `README.md`. The work follows `../standards/research-lifecycle.md`: qualitative → hypotheses → quantitative tests → an artifact.
+
+### Analytics track: data and rules
+
+- **Source catalog:** `references/data_sources.yaml`. It holds each source's access method, terms, verdict and the date it was checked. Add new sources there before using them.
+- **Connectors:** Flaim is the only NBA connector (registry search 2026-12-09). Everything else comes from packages or bulk files: `nba_api`, hoopR/sportsdataverse, Kaggle and GitHub archives, `youtube-transcript-api`.
+- **The repo is PUBLIC.** Raw stats, transcripts and anything pulled from NBA.com, Basketball-Reference or Cleaning the Glass stay in git-ignored `data/`. Commit only code, small synthetic samples and derived summaries.
+- **Polite access:** `nba_api` and YouTube transcripts work only from the home PC (cloud IPs are blocked). Sleep 0.6 s or more between NBA.com calls. Basketball-Reference: manual exports or Crawl-delay 3 or more, and never the robots-disallowed paths (gamelog, splits, on-off, lineups, shooting, play-index). Cleaning the Glass is read-only (paid, no data licence).
+- **Cache every pull** to `data/raw/<source>/<YYYY-MM-DD>/` with a manifest row (source, URL or endpoint, params, hash), the same as the Flaim snapshots. Never re-download what is cached.
+- **Models:** define the target in writing first (e.g. what counts as a "breakout"). Always compare with a naive baseline (last season, or last season plus an aging adjustment). Backtest on held-out past seasons, and never tune on the test season.
+- **Text:** transcripts are opinion data. Tag player mentions and the claim made (rank, trade value, hype or doubt). Keep the video id and timestamp so every claim traces back to its source.
+- **Console output:** call `sys.stdout.reconfigure(encoding="utf-8")` in scripts that print names or titles. The Windows console is cp1252, and emoji or accented names will crash it.
+
+### Fantasy track
 
 **This is the only NBA repo.** On 2026-11-29 the separate `nba-fantasy` repo (points-league draft tools, commit a5edce4) was merged in here and retired. The merged pieces are the points module, the draft-cheatsheet skill, and the news-scanner and trade-proposer agents.
 

@@ -1,6 +1,6 @@
 # nba-fantasy-decision-system: context
 
-As of 2026-12-09. Yahoo NBA league decisions (draft, start/sit, waivers, drops, trades) from Flaim data.
+As of 2026-12-09. NBA analytics lab. The **analytics track** learns from stats and pundit text to predict breakouts, MVP races and performance (see `intent.md`, `references/data_sources.yaml`). The **fantasy track** covers Yahoo league decisions (draft, start/sit, waivers, drops, trades) from Flaim data.
 
 Question, hypotheses and status are on the **Purpose card** in `README.md`. Rules are in `CLAUDE.md`.
 

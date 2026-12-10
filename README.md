@@ -1,21 +1,29 @@
-# NBA Fantasy Decision System
+# NBA Analytics Lab (and Fantasy Decision System)
 
 ## Purpose card
-- **Question:** Over a full season, do category z-scores plus live league context (from
-  Flaim) produce better waiver, start/sit and trade decisions than my gut?
-- **Why I care:** my Yahoo league, and a low-stakes place to practise models,
-  connectors and subagents.
-- **Hypotheses (draft):**
-  - Model-picked waiver adds gain more category value over the following 4 weeks than
-    the adds I'd have made myself.
-  - Streaming by games-per-week wins more counting categories than holding.
-- **Data:** the Flaim connector (league, rosters, free agents, matchups) and a projection
-  source (to be chosen).
-- **Artifact + audience:** a weekly team dashboard, for me and my league mates.
-- **Status:** parked (2026-12-06). The league format for 2026-27 (points or
-  9-category) is unconfirmed.
-- **Tools this teaches:** Flaim connector pagination, subagents (news-scanner), a
-  scheduled weekly run.
+- **Question (widened 2026-12-09):** What can numbers plus pundit text tell us about
+  active NBA players, and can we predict breakouts, MVP races, future performance and
+  fantasy points better than simple baselines? The original fantasy question stays:
+  do z-scores plus live league context beat my gut on waiver, start/sit and trade calls?
+- **Why I care:** I follow the league. It's also a low-stakes place to practise models,
+  text data, connectors and subagents.
+- **Hypotheses (draft, exploratory phase):**
+  - A model using age, minutes trend and usage change flags next season's breakouts
+    better than "last season's stats" alone.
+  - MVP voting share is predictable from team wins plus a few box-score impact stats,
+    before any narrative.
+  - Pundit hype (YouTube mentions and sentiment) leads stat breakouts rather than lagging them.
+  - Model-picked waiver adds gain more category value over 4 weeks than my own picks.
+- **Data:** `references/data_sources.yaml`. nba_api, Basketball-Reference exports,
+  hoopR / bulk play-by-play, injury reports, YouTube transcripts (HQE, SROS, 6Man),
+  ESPN news, and the Flaim connector for the league.
+- **Artifact + audience:** a living NBA dashboard / report for me (later, league mates).
+- **Status:** active, Phase 0–1 (source catalog done 2026-12-09; exploration next).
+  The 2026-27 league format (points or 9-category) is still unconfirmed.
+- **Tools this teaches:** the connector registry, saved scripts against unofficial APIs,
+  subagents that read transcripts, the data / dataviz skills, an Artifact dashboard,
+  and a scheduled weekly pull.
+- Full intent: [intent.md](intent.md)
 - Method: [../standards/research-lifecycle.md](../standards/research-lifecycle.md)
 
 A Python + connector-assisted decision system for making data-informed decisions in a Yahoo NBA fantasy basketball league.

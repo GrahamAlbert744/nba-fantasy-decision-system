@@ -1,0 +1,150 @@
+# NBA analytics lab: data source catalog
+# Started 2026-12-09. One entry per source. Update `checked` when you re-verify.
+# verdict: start_here | use | read_only | later | avoid
+# access:  connector | package | bulk_file | api_unofficial | manual | paid
+# Rule: prefer connector > package/bulk file > polite scraping. Raw pulls go to data/raw/ (git-ignored; the repo is PUBLIC).
+
+connectors:
+  - name: Flaim Fantasy
+    what: Yahoo/ESPN/Sleeper league data (rosters, free agents, matchups, standings)
+    access: connector (connected)
+    verdict: use
+    for: fantasy track only
+    notes: Only NBA-relevant connector in the registry (search 2026-12-09 for nba / basketball / sports / youtube / odds found nothing else). League must be synced at flaim.app/leagues.
+    checked: 2026-12-09
+  - name: YouTube Transcriber (plugin, community, MSApps)
+    what: browser-based caption extraction, no API key
+    access: plugin (not installed)
+    verdict: later
+    notes: Alternative to our own transcript script. Community-tier, so review it before installing.
+  - name: "Arcmira: YouTube Transcript Search (plugin, community)"
+    what: search across YouTube transcripts for quotes and appearances
+    access: plugin (not installed)
+    verdict: later
+
+# ---------- Numbers ----------
+numbers:
+  - name: NBA.com stats (stats.nba.com) via nba_api
+    url: https://www.nba.com/stats
+    link_from: Graham
+    what: box scores, game logs, advanced/tracking/hustle/lineup stats, 1996-97 onward for most endpoints
+    access: package (pip install nba_api); unofficial endpoints
+    verdict: start_here
+    notes: >
+      Throttles fast requests and blocks cloud IPs, so run it from the home PC with a delay of
+      0.6 s or more. Terms (nba.com/terms §1, §9 per summary): stats only for private,
+      non-commercial use, credited to NBA.com, and not for gambling, fantasy or a "regularly
+      updated" database without consent. So keep raw pulls private, and the fantasy use is a
+      grey area for personal use only.
+    checked: 2026-12-09
+  - name: Basketball-Reference
+    url: https://www.basketball-reference.com/
+    link_from: Graham
+    what: the best historical record (1946 onward), advanced stats, awards voting (MVP shares = labels), draft, transactions
+    access: manual CSV export ("Share & Export"), or very polite scraping
+    verdict: use
+    notes: >
+      robots.txt (2026-12-09) disallows GPTBot entirely, sets Crawl-delay 3, and blocks
+      */gamelog/, */splits/, */on-off/, */lineups/, */shooting/, /play-index/. The data-use
+      page forbids building tools from scraped data and using its data to train generative
+      AI. Rate limit reportedly about 20 requests/min. Use it for one-off manual exports of
+      small tables (MVP voting history, awards), not bulk crawling. Get bulk history elsewhere.
+    checked: 2026-12-09
+  - name: Cleaning the Glass
+    url: https://cleaningtheglass.com/
+    link_from: Graham
+    what: filtered stats (garbage time removed), percentiles, on/off, transition vs halfcourt
+    access: paid subscription, no API
+    verdict: read_only
+    notes: ToS (2017) has no scraping clause but grants no data licence. Use it to read and form hypotheses; don't pull data from it.
+    checked: 2026-12-09
+  - name: hoopR / sportsdataverse-py
+    url: https://hoopr.sportsdataverse.org/
+    what: bulk loaders for ESPN + NBA play-by-play, team and player box scores, 2002 onward
+    access: package (R hoopR; Python sportsdataverse)
+    verdict: start_here
+    notes: Fastest way to get many seasons of box scores and play-by-play without hammering a site. Check the Python package's current state before relying on it.
+  - name: pbpstats
+    url: https://www.pbpstats.com/
+    what: possession-level play-by-play parsing, lineup and on/off stats
+    access: package (pip install pbpstats) + website
+    verdict: later
+  - name: shufinskiy/nba_data
+    url: https://github.com/shufinskiy/nba_data
+    what: bulk play-by-play + shot detail archives 1996-97 to 2024-25 (also on Kaggle)
+    access: bulk_file
+    verdict: use
+    notes: Good for historical analogs; lags the current season.
+  - name: Kaggle NBA datasets
+    what: e.g. wyattowalsh "NBA Database" (built from nba_api); several player-season tables
+    access: bulk_file
+    verdict: use
+    notes: Check each dataset's licence and source. Some are scraped from Basketball-Reference, which inherits its restrictions.
+  - name: Injury data
+    what: official injury report PDFs (nba-injury-report / nbainjuries packages, 2021-22 onward); Stats Surge injury CSVs; ProSportsTransactions (history)
+    access: package / bulk_file / manual
+    verdict: use
+    notes: Needed for durability and availability features. Not yet checked hands-on.
+  - name: Public player-value metrics (DARKO, EPM, LEBRON, RAPTOR archive)
+    what: published all-in-one impact metrics and projections
+    access: website / bulk_file; some paid
+    verdict: later
+    notes: Not verified this session. Useful as benchmarks to beat, and as features. Check terms first.
+  - name: Contracts and salaries (Spotrac, HoopsHype)
+    what: contracts, cap, contract-year flag (a breakout and motivation feature)
+    access: website
+    verdict: later
+    notes: Not verified this session.
+  - name: ESPN (site + unofficial JSON API)
+    url: https://www.espn.com/nba/
+    link_from: Graham
+    what: scores, injuries, news headlines; site.api.espn.com endpoints serve JSON for news, scoreboard and injuries
+    access: api_unofficial
+    verdict: use
+    notes: No RSS link is visible on the hub. Use the JSON news endpoint for headlines and blurbs, lightly. Disney ToS not yet read.
+    checked: 2026-12-09
+
+# ---------- Text ----------
+text:
+  - name: HQE
+    url: https://www.youtube.com/@thehqenba
+    link_from: Graham
+    channel_id: UCsMlZjD1TYf-LK29xOzhc-A
+    style: near-daily; trade scenarios, roster comparisons, "what if in their primes", some math/history pieces
+    verdict: use
+    notes: Trade-scenario framing is useful for "which players do pundits think are undervalued".
+    checked: 2026-12-09
+  - name: SROS (handle @Sros1 resolves to "Extra SROS")
+    url: https://www.youtube.com/@Sros1
+    link_from: Graham
+    channel_id: UCaItHk1g4BFncmfuWlhwm7g
+    style: near-daily; reactions (ESPN Top 25 under 25, mock drafts), trade ideas, team rankings and grades
+    verdict: use
+    notes: The handle maps to the "Extra SROS" channel. Confirm with Graham whether the main SROS channel is wanted too. Rankings videos give ordinal opinions we can score against stats.
+    checked: 2026-12-09
+  - name: 6Man
+    url: https://www.youtube.com/@6manYT
+    link_from: Graham
+    channel_id: UCH9vY_kzBKhDDrpMavKxTIQ
+    style: about 2 a week; narrative player-focused pieces ("When you're accidentally a generational athlete")
+    verdict: use
+    notes: Player-centred narratives make good material for hype and sentiment per player.
+    checked: 2026-12-09
+  - name: YouTube access method
+    what: channel RSS (last 15 uploads, no key) for the video list; youtube-transcript-api for captions
+    access: package
+    verdict: start_here
+    notes: Transcripts fetch reliably only from a residential IP (cloud IPs are blocked, and PoToken errors were reported in 2026). For a back catalog beyond 15 videos, use yt-dlp --flat-playlist or the YouTube Data API (needs a key). Transcripts are copyrighted, so keep them in data/raw/ and never commit them.
+    script: scripts/2026-12-09_check_youtube_channels.py
+    checked: 2026-12-09
+  - name: Warriors news blog (nba.com/warriors)
+    url: https://www.nba.com/warriors/category/news-blogs
+    link_from: Graham
+    what: team-site recaps, roster news, quotes (one team only; team-friendly tone)
+    access: manual / light fetch
+    verdict: later
+    notes: Most useful if we add all 30 team sites the same way. NBA.com terms apply.
+    checked: 2026-12-09
+  - name: Other text candidates
+    what: NBA.com Kia MVP Ladder (weekly ranked MVP opinion, a direct MVP feature); r/nba (Reddit API terms); podcast transcripts; beat-writer RSS
+    verdict: later
