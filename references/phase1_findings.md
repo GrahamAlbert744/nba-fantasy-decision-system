@@ -61,7 +61,7 @@ the "Top 25 under 25" reaction), LaMelo Ball, Kuzma, De'Aaron Fox.
 
 | # | Hypothesis | Test |
 |---|---|---|
-| H1 | Breakouts are mainly a minutes story: a projected minutes jump predicts v1 breakouts better than the age-only baseline | Logistic model with age + projected MPG change vs age-bucket rates, on held-out seasons |
+| H1 | Breakouts are mainly a minutes story: a projected minutes jump predicts v1 breakouts better than the age-only baseline | **Tested 2026-12-09** (without minutes projections): AUC 0.79 vs 0.71, beats the baseline in 17/17 seasons. See `h1_breakout_backtest.md` |
 | H2 | "Skill" breakouts (v2, per-36 at stable minutes) are rarer and less age-dependent | Compute v2 base rates by age |
 | H3 | MVP vote share is mostly explained by team wins + a few impact stats | Needs Basketball-Reference MVP voting export (manual) |
 | H4 | Pundit attention to a young player *leads* his stat breakout | Needs a back catalog of transcripts (yt-dlp, 2+ seasons) to get lead time |

@@ -12,3 +12,4 @@ nbformat
 tabulate
 nba_api
 youtube-transcript-api
+scikit-learn

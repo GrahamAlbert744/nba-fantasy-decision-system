@@ -32,7 +32,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **State:** the **waiver-wire MVP** (9-cat) works end to end on **sample** data: snapshot conversion → projection join → team category needs → add/drop pairs → dated Markdown report + run manifest (audit 2026-07-01, `references/project_audit_2026_07_01.md`). The points draft board runs on MOCK data. The draft assistant (9-cat), start/sit, drop detector and trade modules are specified but not built.
 
-**Analytics state (2026-12-09, Phase 1 done):** player-season table, 15,061 rows (1996-97 → now), at `data/processed/player_seasons.parquet`. A 10-video transcript pilot is in `data/raw/youtube/`. Breakout v1 is defined in `references/breakout_definition.md`; results and the Phase 2 hypotheses are in `references/phase1_findings.md`. Code: `analytics.py` and `text_sources.py`. 58 tests pass.
+**Analytics state (2026-12-09, Phase 1 done):** player-season table, 15,061 rows (1996-97 → now), at `data/processed/player_seasons.parquet`. A 10-video transcript pilot is in `data/raw/youtube/`. Breakout v1 is defined in `references/breakout_definition.md`; results and the Phase 2 hypotheses are in `references/phase1_findings.md`. Code: `analytics.py` and `text_sources.py`.
+
+**H1 breakout model (2026-12-09, Phase 2):** `breakout_model.py`, plus a rolling backtest over 17 seasons. Logistic AUC is 0.79 against 0.71 for the age-only baseline, and it beats the baseline in 17/17 seasons; precision@20 is 0.34. The top decile is overconfident. Results, coefficients and the 2026-27 watch list are in `references/h1_breakout_backtest.md`. Next: a vacated-minutes feature and draft slot. 62 tests pass.
 
 ## Commands
 
@@ -43,6 +45,7 @@ The environment is the repo's `.venv` (Python 3.14, `requirements.txt`; created 
 .venv\Scripts\python scripts\2026-12-09_pull_player_seasons.py --start 1996   # cached; re-pulls only the current season
 .venv\Scripts\python scripts\2026-12-09_pull_transcript_pilot.py --per-channel 4 --max-total 10
 .venv\Scripts\python scripts\2026-12-09_explore_phase1.py                    # writes data/outputs/phase1/
+.venv\Scripts\python scripts\2026-12-09_backtest_breakout_model.py           # H1 backtest + watch list -> data/outputs/h1/
 pytest tests/test_waiver.py -k <name>    # single test
 python scripts/run_waiver_analysis.py --run-mode sample --punt-strategy balanced
 python scripts/rank_points_draft_board.py --run-mode sample   # points league; live mode refuses MOCK data
