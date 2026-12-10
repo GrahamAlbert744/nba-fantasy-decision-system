@@ -7,6 +7,9 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 **Contents:**
 - `__init__.py`
 - `2026-12-09_check_youtube_channels.py`: resolves the YouTube channel IDs for HQE, SROS and 6Man and lists recent uploads via RSS (analytics track, source review)
+- `2026-12-09_pull_player_seasons.py`: NBA.com player-season table, 1996-97 onward (cached raw JSON + manifest → `data/processed/player_seasons.parquet`)
+- `2026-12-09_pull_transcript_pilot.py`: fetches captions for recent videos from the 3 channels → `data/raw/youtube/`
+- `2026-12-09_explore_phase1.py`: most-average player, breakout base rates, aging curve, transcript mentions → `data/outputs/phase1/`
 - `build_flaim_snapshot_samples.py`
 - `build_sample_rankings.py`
 - `compare_sample_add_drops.py`

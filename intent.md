@@ -21,8 +21,8 @@ and YouTubers say about players). Then build models that predict what happens ne
 
 **How.** Follow `../standards/research-lifecycle.md`:
 qualitative (read and watch) → hypotheses → quantitative tests → a shareable artifact.
-- Phase 0 (now): catalog sources (`references/data_sources.yaml`) and check access.
-- Phase 1: exploration. Pull a multi-season player-season table and a pilot set of
+- Phase 0 (done 2026-12-09): catalog sources (`references/data_sources.yaml`) and check access.
+- Phase 1 (done 2026-12-09, `references/phase1_findings.md`): exploration. Pull a multi-season player-season table and a pilot set of
   transcripts. Describe them, define the targets, write hypotheses.
 - Phase 2: narrow to 1–2 questions and build baselines first (e.g. last season + aging
   curve), then better models. Every model is backtested on past seasons.

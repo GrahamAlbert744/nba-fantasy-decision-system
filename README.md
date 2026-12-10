@@ -18,7 +18,9 @@
   hoopR / bulk play-by-play, injury reports, YouTube transcripts (HQE, SROS, 6Man),
   ESPN news, and the Flaim connector for the league.
 - **Artifact + audience:** a living NBA dashboard / report for me (later, league mates).
-- **Status:** active, Phase 0–1 (source catalog done 2026-12-09; exploration next).
+- **Status:** active. Phase 1 exploration is done (2026-12-09): see
+  [references/phase1_findings.md](references/phase1_findings.md). Phase 2 is next:
+  narrow to 1–2 questions and backtest them against baselines.
   The 2026-27 league format (points or 9-category) is still unconfirmed.
 - **Tools this teaches:** the connector registry, saved scripts against unofficial APIs,
   subagents that read transcripts, the data / dataviz skills, an Artifact dashboard,

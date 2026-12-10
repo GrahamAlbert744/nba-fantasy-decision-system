@@ -30,18 +30,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **9-category**: `scoring.py`, `team_needs.py`, `waiver.py` and the rest of the package. This is the main path.
 - **Points**: `points.py` + `scripts/rank_points_draft_board.py`. Draft ranking only, so far.
 
-**State:** the **waiver-wire MVP** (9-cat) works end to end on **sample** data: snapshot conversion → projection join → team category needs → add/drop pairs → dated Markdown report + run manifest (audit 2026-07-01, `references/project_audit_2026_07_01.md`). The points draft board runs on MOCK data. The draft assistant (9-cat), start/sit, drop detector and trade modules are specified but not built. 52 tests pass.
+**State:** the **waiver-wire MVP** (9-cat) works end to end on **sample** data: snapshot conversion → projection join → team category needs → add/drop pairs → dated Markdown report + run manifest (audit 2026-07-01, `references/project_audit_2026_07_01.md`). The points draft board runs on MOCK data. The draft assistant (9-cat), start/sit, drop detector and trade modules are specified but not built.
+
+**Analytics state (2026-12-09, Phase 1 done):** player-season table, 15,061 rows (1996-97 → now), at `data/processed/player_seasons.parquet`. A 10-video transcript pilot is in `data/raw/youtube/`. Breakout v1 is defined in `references/breakout_definition.md`; results and the Phase 2 hypotheses are in `references/phase1_findings.md`. Code: `analytics.py` and `text_sources.py`. 58 tests pass.
 
 ## Commands
 
+The environment is the repo's `.venv` (Python 3.14, `requirements.txt`; created 2026-12-09, as conda isn't installed on this PC). Activate it, or call `.venv\Scripts\python` directly.
+
 ```powershell
-pytest                                   # tests/conftest.py puts src/ on sys.path; there's no package install
+.venv\Scripts\python -m pytest           # tests/conftest.py puts src/ on sys.path; there's no package install
+.venv\Scripts\python scripts\2026-12-09_pull_player_seasons.py --start 1996   # cached; re-pulls only the current season
+.venv\Scripts\python scripts\2026-12-09_pull_transcript_pilot.py --per-channel 4 --max-total 10
+.venv\Scripts\python scripts\2026-12-09_explore_phase1.py                    # writes data/outputs/phase1/
 pytest tests/test_waiver.py -k <name>    # single test
 python scripts/run_waiver_analysis.py --run-mode sample --punt-strategy balanced
 python scripts/rank_points_draft_board.py --run-mode sample   # points league; live mode refuses MOCK data
 ```
 
-The waiver run takes `--free-agent-path`, `--roster-path`, `--free-agent-projection-path` and `--roster-projection-path`, all defaulting to the sample files in `data/`. Its environment is conda `nba-fantasy` (`requirements.txt`).
+The waiver run takes `--free-agent-path`, `--roster-path`, `--free-agent-projection-path` and `--roster-projection-path`, all defaulting to the sample files in `data/`. It runs in the same `.venv`.
 
 ## Architecture
 

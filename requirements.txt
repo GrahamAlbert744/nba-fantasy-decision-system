@@ -10,3 +10,5 @@ pyyaml
 pytest
 nbformat
 tabulate
+nba_api
+youtube-transcript-api
