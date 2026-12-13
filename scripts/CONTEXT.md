@@ -19,5 +19,5 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 - `generate_sample_waiver_report.py`
 - `rank_points_draft_board.py`
 - `rank_sample_free_agents.py`
-- `run_waiver_analysis.py`
+- `run_waiver_analysis.py`: command line for the waiver workflow; logic in `src/nba_fantasy/waiver_run.py`
 - `save_raw_flaim_samples.py`

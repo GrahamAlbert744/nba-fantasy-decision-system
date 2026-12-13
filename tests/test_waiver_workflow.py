@@ -9,7 +9,8 @@ import pytest
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.run_waiver_analysis import (
+from scripts.run_waiver_analysis import parse_args  # the CLI stays a script
+from nba_fantasy.waiver_run import (
     append_manifest_index,
     build_manifest_index_record,
     calculate_file_sha256,
@@ -20,7 +21,6 @@ from scripts.run_waiver_analysis import (
     get_git_commit_hash,
     get_git_is_dirty,
     get_run_id,
-    parse_args,
     run_waiver_analysis,
     save_latest_copy,
     save_package_environment_exports,

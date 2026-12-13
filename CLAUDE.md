@@ -69,7 +69,7 @@ The waiver run takes `--free-agent-path`, `--roster-path`, `--free-agent-project
   - `snapshots.py` / `raw_capture.py`: Flaim JSON → dated CSV snapshots, with file hashes
   - `data_quality.py`: gates
   - `reporting.py`
-- `scripts/` are thin entry points over `src/`. `run_waiver_analysis.py` is the main workflow and writes a run manifest row to `data/run_manifests/waiver_run_manifest_index.csv`.
+- `scripts/` are thin entry points over `src/`. `run_waiver_analysis.py` is the main waiver workflow's command line; its logic lives in `src/nba_fantasy/waiver_run.py` (moved 2026-12-12), and it writes a run manifest row to `data/run_manifests/waiver_run_manifest_index.csv`.
 - `.claude/` (from nba-fantasy):
   - The **`draft-cheatsheet` skill** branches on league format and runs the deterministic ranking code. It never reasons rankings out by hand.
   - **`news-scanner`** and **`trade-proposer`** agents run on request only, not on a schedule.
