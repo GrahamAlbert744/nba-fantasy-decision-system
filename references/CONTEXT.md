@@ -11,6 +11,8 @@ As of 2026-12-09. Data dictionaries, source catalogs, manuals and other explanat
 - `breakout_definition.md`: breakout v1 rules, base rates by age, known weaknesses, variants
 - `phase1_findings.md`: Phase 1 results (most-average, breakouts, aging, transcript pilot) and the Phase 2 hypotheses
 - `h1_breakout_backtest.md`: H1 result: breakout model vs age baseline, coefficients, 2026-27 watch list, next steps
+- `research_plan.md`: plan for the four aims (breakouts, cross-era stars, award models, factoids): confounders, data, baselines, evaluation
+- `factoids.md`: running log of findings with number, method, controls, caveat, status
 - `flaim_live_capture_checklist.md`
 - `phase_checklist.md`
 - `project_audit_2026_07_01.md`

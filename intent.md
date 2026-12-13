@@ -1,42 +1,55 @@
-# Intent: NBA analytics lab (incl. the fantasy decision system)
+# Intent: NBA analytics lab
 
-*Written 2026-12-09. Scope widened from "Yahoo fantasy decisions" to "learn about the NBA from
-numbers and text, then predict". The fantasy tools stay as one track.*
+*First written 2026-12-09. Re-centred 2026-12-12 on Graham's four aims. The fantasy tools
+and the YouTube text track are now supporting work, not the goal.*
 
-**Purpose.** Learn how the NBA works by combining two kinds of evidence: **numbers** (box
-scores, advanced stats, play-by-play, awards voting, injuries) and **text** (what analysts
-and YouTubers say about players). Then build models that predict what happens next to
-**active players**, using past players as historical analogs.
+**Purpose.** Find genuinely interesting, defensible facts about the NBA with data science,
+and build models that show whether those facts can be used to predict. Every claim has to
+survive the obvious confounders. A model counts only if it beats a simple baseline on data
+it never saw.
 
-**Questions, broad first (exploratory phase).**
-1. **Breakouts:** which players are most likely to jump next season? (Define "breakout"
-   first, e.g. +X in a value metric, or first All-Star.)
-2. **MVP:** who is most likely to win, or finish top 5? Historical voting shares are the labels.
-3. **Most average player:** who sits closest to the league-average profile, by minutes-weighted
-   distance across stats? (A fun calibration exercise: it forces clear definitions.)
-4. **Future performance:** per-player projections, aging curves, nearest historical comps.
-5. **Fantasy points:** projections that feed the existing fantasy tools (`src/nba_fantasy/`).
-6. **Text vs numbers:** do pundit opinions (YouTube transcripts, news) add signal the stats
-   miss, or do they just echo last week's box score?
+## The four aims
 
-**How.** Follow `../standards/research-lifecycle.md`:
-qualitative (read and watch) → hypotheses → quantitative tests → a shareable artifact.
-- Phase 0 (done 2026-12-09): catalog sources (`references/data_sources.yaml`) and check access.
-- Phase 1 (done 2026-12-09, `references/phase1_findings.md`): exploration. Pull a multi-season player-season table and a pilot set of
-  transcripts. Describe them, define the targets, write hypotheses.
-- Phase 2: narrow to 1–2 questions and build baselines first (e.g. last season + aging
-  curve), then better models. Every model is backtested on past seasons.
-- Phase 3: a living Artifact (dashboard or report) refreshed on a schedule.
+1. **Breakouts: define, track, predict.** Sit down and decide what a "breakout" actually
+   is, compare the definitions on real data, then track and predict breakouts season over
+   season. (Started: label v1 and the H1 backtest, `references/h1_breakout_backtest.md`.)
+2. **Today's stars vs past stars.** Place current high performers against stars of past
+   decades on an era-adjusted scale: pace, scoring environment, the three-point revolution,
+   rule changes, age and minutes all accounted for.
+3. **Award models.** One model each for **MVP, Defensive Player of the Year, Most Improved
+   Player and Rookie of the Year**. Train on seasons where the winner is known and test on
+   held-out seasons (an 80/20 split *by season*, see the plan). Then decide whether the
+   models are good enough to predict this season's races.
+4. **Factoids.** A running log of findings worth telling someone (`references/factoids.md`),
+   each with its number, method, the confounders controlled, and a caveat.
 
-**Success.** By the end of exploration: a clean player-season table (active players plus
-historical analogs), a transcript corpus with player mentions tagged, and 3–5 written
-hypotheses. A model counts only if it beats a simple baseline on held-out seasons.
+Methods, confounders, data needs and evaluation for each aim are in
+`references/research_plan.md`.
 
-**Never.**
-- Never present a prediction without its backtest and baseline next to it.
+## How
+
+Follow `../standards/research-lifecycle.md`: qualitative → hypotheses → quantitative tests →
+a shareable artifact. For every aim: define the target in writing, name the confounders
+before modelling, set a naive baseline, hold out test data that is never tuned on, and
+report the result even when the model loses.
+
+## Success
+
+- **Breakouts:** one written, defended definition, plus a model that beats the age baseline
+  out of sample (already true for label v1).
+- **Eras:** an era-adjusted ranking of peak seasons that survives at least two different
+  adjustment methods.
+- **Awards:** each model beats its simple baseline on held-out seasons (e.g. "best player
+  on the best team" for MVP), with honest uncertainty given about 30 winners per award.
+- **Factoids:** 10+ logged findings, each reproducible from a saved script.
+
+## Never
+
+- Never present a prediction without its baseline and held-out result next to it.
+- Never split award data at random by player-season. One winner per season means the split
+  is by **season**, or the test leaks.
 - Never give live fantasy advice from sample or MOCK data (see `CLAUDE.md`).
-- Never commit raw data or transcripts to this **public** repo. They stay git-ignored.
-- Never scrape against a site's terms or robots.txt. Prefer bulk files, packages and
-  connectors, and add delays. Stats from NBA.com and Sports Reference are for private,
-  non-commercial use only.
-- No betting picks. Odds, if used at all, are a comparison feature.
+- Never commit raw data or transcripts to this **public** repo; they stay git-ignored.
+- Never scrape against a site's terms or robots.txt. NBA.com and Sports Reference data are
+  for private, non-commercial use only.
+- No betting picks. Award odds, if used, are a comparison, not a target.

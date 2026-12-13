@@ -6,7 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Since 2026-12-09 this repo is an NBA analytics lab with two tracks. Read `intent.md` first.**
 
-1. **Analytics track (active, exploratory phase).** Learn about the NBA from numbers (stats, play-by-play, awards voting, injuries) and text (YouTube transcripts, news). Then predict outcomes for **active players**, using historical players as analogs: breakouts, MVP odds, the "most average player", future performance and fantasy points.
+1. **Analytics track (active; re-centred 2026-12-12).** Four aims, defined in `intent.md` with methods in `references/research_plan.md`: (1) define, track and predict **breakouts**; (2) compare **today's stars with past stars** on an era-adjusted scale; (3) **award models** for MVP, DPOY, MIP and ROY; (4) the **factoids** log `references/factoids.md`. Every finding gets a confounder check and a baseline, and every model is tested on held-out data. YouTube text is supporting work.
+   - **Award models split by season, never by row** (one winner per season). Use a time-ordered 80/20 split plus leave-one-season-out, and report the winner's rank and top-3 hit rate, not only top-1.
+   - When a finding is worth telling, add it to `references/factoids.md` with its script, controls, caveat and status.
 2. **Fantasy track (the original system).** Decision support for a 10-team Yahoo NBA head-to-head league: draft, start/sit, waivers, drops and trades. League context comes from the **Flaim** fantasy connector (`mcp__1edb8835...`). `README.md` has the module specs.
 
 **Purpose, hypotheses and status:** `intent.md`, plus the Purpose card at the top of `README.md`. The work follows `../standards/research-lifecycle.md`: qualitative → hypotheses → quantitative tests → an artifact.

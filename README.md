@@ -1,19 +1,21 @@
 # NBA Analytics Lab (and Fantasy Decision System)
 
 ## Purpose card
-- **Question (widened 2026-12-09):** What can numbers plus pundit text tell us about
-  active NBA players, and can we predict breakouts, MVP races, future performance and
-  fantasy points better than simple baselines? The original fantasy question stays:
-  do z-scores plus live league context beat my gut on waiver, start/sit and trade calls?
+- **Question (re-centred 2026-12-12):** What defensible, interesting facts can data science
+  find about the NBA, and can they predict? Four aims: (1) define, track and predict
+  **breakouts**; (2) compare **today's stars with past stars** on an era-adjusted scale;
+  (3) **award models** for MVP, DPOY, MIP and ROY, tested on held-out seasons; (4) a
+  **factoids** log. Plan: [references/research_plan.md](references/research_plan.md).
 - **Why I care:** I follow the league. It's also a low-stakes place to practise models,
-  text data, connectors and subagents.
-- **Hypotheses (draft, exploratory phase):**
-  - A model using age, minutes trend and usage change flags next season's breakouts
-    better than "last season's stats" alone.
-  - MVP voting share is predictable from team wins plus a few box-score impact stats,
-    before any narrative.
-  - Pundit hype (YouTube mentions and sentiment) leads stat breakouts rather than lagging them.
-  - Model-picked waiver adds gain more category value over 4 weeks than my own picks.
+  confounder control, connectors and subagents.
+- **Hypotheses (draft):**
+  - Breakouts are predictable from age, per-minute impact and team opportunity better than
+    from age alone (supported, `references/h1_breakout_backtest.md`).
+  - MVP voting share is predictable from team wins plus a few impact stats, before any narrative.
+  - The league's Most Improved Player winners match a "skill" breakout definition better
+    than a "production" one.
+  - Today's top stars rank higher against past decades once pace and scoring environment
+    are controlled than raw stats suggest. (Or lower: that's the test.)
 - **Data:** `references/data_sources.yaml`. nba_api, Basketball-Reference exports,
   hoopR / bulk play-by-play, injury reports, YouTube transcripts (HQE, SROS, 6Man),
   ESPN news, and the Flaim connector for the league.
