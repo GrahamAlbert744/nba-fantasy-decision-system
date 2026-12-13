@@ -1,0 +1,56 @@
+# Breakout definitions compared in the definition workshop (2026-12-12).
+# Read by src/nba_fantasy/breakout_labels.py. Edit thresholds here, not in code, then rerun
+#   .venv\Scripts\python scripts\2026-12-12_compare_breakout_definitions.py
+#
+# Design rule: each definition changes ONE thing from "production", so a difference between
+# two definitions has a single cause.
+# Metrics: FPG = NBA.com fantasy points per game; FP36 = the same per 36 minutes;
+# PIE = NBA.com Player Impact Estimate (the player's share of all game events, 0-1).
+
+eligible:            # the common sample every definition is judged on
+  min_minutes_t: 500       # season t
+  min_games_next: 40       # season t+1 (descriptive workshop, not a prediction target)
+  exclude_left_censored: true   # careers that started before 1996-97 (no full history)
+
+definitions:
+  production:
+    label: "Production (current v1)"
+    question: "Did his fantasy output jump vs last season?"
+    metric: FPG
+    reference: last_season
+    rel_jump: 0.25
+    abs_jump: 5.0
+
+  new_high:
+    label: "New career high"
+    question: "Did he reach a level he had never reached before?"
+    metric: FPG
+    reference: career_best   # best earlier season with >= 500 minutes, including t
+    rel_jump: 0.25
+    abs_jump: 5.0
+
+  skill:
+    label: "Skill (per-36 at stable minutes)"
+    question: "Did he get better per minute, without just playing more?"
+    metric: FP36
+    reference: last_season
+    rel_jump: 0.20
+    abs_jump: 5.0
+    max_mpg_change: 4.0      # minutes per game may move at most this much
+    min_minutes_both: 1000   # per-36 rates are noisy below this
+
+  impact:
+    label: "Impact (PIE)"
+    question: "Did his share of everything that happens on the floor jump?"
+    metric: PIE
+    reference: last_season
+    rel_jump: 0.0
+    abs_jump: 0.025
+    min_minutes_both: 1000
+
+# Not yet computable (needs award data): status = first All-Star or All-NBA selection.
+# External check (needs award data): how often each definition flags the MIP winner.
+
+stickiness:
+  keep_share: 0.5    # "sticky" = in t+2 he keeps at least half of the t -> t+1 gain
+  min_games_t2: 20
