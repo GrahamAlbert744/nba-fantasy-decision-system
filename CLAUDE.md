@@ -38,7 +38,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **H1 breakout model (2026-12-09, Phase 2):** `breakout_model.py`, plus a rolling backtest over 17 seasons. Logistic AUC is 0.79 against 0.71 for the age-only baseline, and it beats the baseline in 17/17 seasons; precision@20 is 0.34. The top decile is overconfident. Results, coefficients and the 2026-27 watch list are in `references/h1_breakout_backtest.md`.
 
-**Update 2026-12-12:** team-opportunity features (`team_opportunity()`: minutes vacated or brought in on the player's opening-night team) are built from `data/processed/player_games.parquet` (744k player-games). Logistic AUC rises to 0.794, better in 13/17 seasons (sign-test p = 0.025). Next: draft slot. 64 tests pass.
+**Update 2026-12-12:** team-opportunity features (`team_opportunity()`: minutes vacated or brought in on the player's opening-night team) are built from `data/processed/player_games.parquet` (744k player-games). Logistic AUC rises to 0.794, better in 13/17 seasons (sign-test p = 0.025). Next: draft slot.
+
+**Breakout definition workshop (2026-12-13):** four definitions (production, new career high, skill, impact) compared on one sample by `breakout_labels.py`; thresholds in `references/breakout_definitions.yml`, results in `references/breakout_definition_workshop.md`. Two-thirds of production breakouts are minutes-driven; skill breakouts are rare (2 %) and barely age-dependent. Graham still has to pick which definitions to track. 71 tests pass.
 
 ## Commands
 

@@ -1,0 +1,338 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  .bw { max-width: 980px; display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+  .bw h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .bw h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+  .bw .lede { font-size: var(--cds-font-size-body); line-height: 1.55; margin: var(--cds-gap-sm) 0 0; }
+  .bw .lede b { font-variant-numeric: tabular-nums; }
+  .bw .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.5; margin: 0; }
+  .bw .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .bw .chart { position: relative; min-height: 280px; }
+  .bw .chart svg { display: block; width: 100%; }
+  .bw .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .bw .chart .lbl { fill: var(--color-fg); }
+  .bw .legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bw .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--sw); }
+  .bw .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+  .bw .scroll { overflow-x: auto; }
+  .bw table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .bw th, .bw td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); text-align: right; white-space: nowrap; }
+  .bw th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+  .bw th:first-child, .bw td:first-child { text-align: left; }
+  .bw td.yes { color: var(--color-ok); font-weight: var(--cds-font-weight-medium); }
+  .bw td.no { color: var(--color-fg-muted); }
+  .bw .row { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .bw details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .bw details dl { margin: var(--cds-gap-sm) 0 0; line-height: 1.5; }
+  .bw details dt { font-weight: var(--cds-font-weight-medium); margin-top: var(--cds-gap-sm); }
+  .bw details dd { margin: 0; color: var(--color-fg-muted); }
+  .bw .fail { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+</style>
+
+<div class="bw" data-read lang="en">
+  <header id="top">
+    <h1>What counts as a breakout? Four definitions compared</h1>
+    <p class="lede">The usual definition, a jump in fantasy points, is mostly about playing time: <b data-draw="num" data-source="summary" data-field="minutes_driven" data-where="definition=Production" data-fmt="pct" class="dash-skeleton">—</b> of those breakouts came with at least six more minutes a game. Requiring a new career high keeps most of the same players (<b data-draw="num" data-source="overlap" data-field="jaccard" data-where="a=Production&amp;b=New career high" data-fmt="pct" class="dash-skeleton">—</b> overlap) but removes every bounce-back from injury. Players who got better per minute at the same playing time are a different, much rarer group: only <b data-draw="num" data-source="summary" data-field="rate" data-where="definition=Skill (per 36, same minutes)" data-fmt="pct1" class="dash-skeleton">—</b> of player-seasons, sharing <b data-draw="num" data-source="overlap" data-field="jaccard" data-where="a=Production&amp;b=Skill (per 36, same minutes)" data-fmt="pct" class="dash-skeleton">—</b> of flags with Production.</p>
+    <p class="muted">Every NBA player-season from 1996-97 to 2024-25 with 500+ minutes, compared with the next season, which had to have 40+ games. Careers that began before 1996-97 are left out because their earlier peaks are unknown. This describes what happened; it is not a prediction.</p>
+  </header>
+
+  <section class="card" id="summary-card" data-embeddable>
+    <h2>How often each definition fires, and what it picks up</h2>
+    <p class="muted">"More minutes": 6+ more minutes a game. "Bounce-back": no higher than an earlier peak. "Keeps it": still holds half the gain two seasons later.</p>
+    <div class="scroll">
+      <table data-source="summary" data-row-key="definition">
+        <thead><tr>
+          <th data-field="definition">Definition</th>
+          <th data-field="flags">Breakouts</th>
+          <th data-field="rate">Share of seasons</th>
+          <th data-field="median_age">Median age</th>
+          <th data-field="minutes_driven">More minutes</th>
+          <th data-field="bounce_back">Bounce-back</th>
+          <th data-field="sticky">Keeps it</th>
+        </tr></thead>
+        <tbody data-draw="summary-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="age-card" data-embeddable>
+    <h2>Breakout rate by age: young players dominate every definition except Skill</h2>
+    <div class="legend">
+      <span>Production</span>
+      <span>New career high</span>
+      <span>Skill (per 36, same minutes)</span>
+      <span>Impact (PIE)</span>
+    </div>
+    <div class="chart" data-draw="age-chart" data-source="by_age"></div>
+    <p class="muted">Age in season t. A new career high almost never happens after 30, while Skill breakouts stay rare at every age.</p>
+  </section>
+
+  <section class="card" id="overlap-card" data-embeddable>
+    <h2>How much the definitions agree</h2>
+    <p class="muted">Each square: players flagged by both, as a share of players flagged by either.</p>
+    <div class="chart" data-draw="overlap-chart" data-source="overlap"></div>
+  </section>
+
+  <section class="card" id="era-card" data-embeddable>
+    <div class="row">
+      <h2>Breakouts have become rarer, and not only because the league got older</h2>
+      <select class="dash-select" id="era-mode" aria-label="Era rates">
+        <option value="age_standardized">Same age mix in every era</option>
+        <option value="raw">As observed</option>
+      </select>
+    </div>
+    <div class="legend">
+      <span>Production</span>
+      <span>New career high</span>
+      <span>Skill (per 36, same minutes)</span>
+      <span>Impact (PIE)</span>
+    </div>
+    <div class="chart" data-draw="era-chart" data-source="by_era"></div>
+    <p class="muted">"Same age mix" re-weights each era to the whole sample's ages, so an era with more young players doesn't look breakout-rich just for that. Production breakouts still fall from the late 1990s to today; Skill breakouts rise.</p>
+  </section>
+
+  <section class="card" id="examples-card" data-embeddable>
+    <h2>Last season's breakouts (2024-25 into 2025-26)</h2>
+    <p class="muted">The 25 players flagged by the most definitions. MPG is minutes a game, FPG fantasy points a game, FP36 fantasy points per 36 minutes, PIE NBA.com's share of all game events. "Next" is 2025-26.</p>
+    <div class="scroll">
+      <table data-source="examples" data-row-key="PLAYER_NAME">
+        <thead><tr>
+          <th data-field="PLAYER_NAME">Player</th>
+          <th data-field="AGE">Age</th>
+          <th data-field="MPG">MPG</th>
+          <th data-field="MPG_N">Next</th>
+          <th data-field="FPG">FPG</th>
+          <th data-field="FPG_N">Next</th>
+          <th data-field="FP36">FP36</th>
+          <th data-field="FP36_N">Next</th>
+          <th data-field="PIE">PIE</th>
+          <th data-field="PIE_N">Next</th>
+          <th data-field="production">Prod.</th>
+          <th data-field="new_high">High</th>
+          <th data-field="skill">Skill</th>
+          <th data-field="impact">Impact</th>
+        </tr></thead>
+        <tbody data-draw="example-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="definitions">
+    <summary>The four definitions in plain words</summary>
+    <dl>
+      <dt>Production</dt>
+      <dd>Fantasy points a game rise by at least 25% and by at least 5. The definition used in the first breakout model.</dd>
+      <dt>New career high</dt>
+      <dd>The same jump, measured against the player's best earlier season (500+ minutes) instead of last season, so a return from injury to an old level doesn't count.</dd>
+      <dt>Skill (per 36, same minutes)</dt>
+      <dd>Fantasy points per 36 minutes rise by at least 20% and by at least 5, while minutes a game move by 4 or fewer, with 1,000+ minutes in both seasons.</dd>
+      <dt>Impact (PIE)</dt>
+      <dd>NBA.com's Player Impact Estimate, the player's share of everything that happens in his games, rises by at least 2.5 points, with 1,000+ minutes in both seasons.</dd>
+      <dt>Not yet included</dt>
+      <dd>Status (first All-Star or All-NBA selection) and the check against Most Improved Player winners need award data.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+  window.BW = (() => {
+    const fmts = { pct: d3.format('.0%'), pct1: d3.format('.1%'), dec1: d3.format('.1f'), dec3: d3.format('.3f'), int: d3.format(',d') };
+    const fmt = (v, f) => (v == null || v === '' ? '—' : (fmts[f] || String)(v));
+    const colors = () => dash.colors;
+    const done = (el) => el.classList.remove('dash-skeleton');
+    const fail = (el, src) => {
+      const p = document.createElement('p');
+      p.className = 'fail';
+      p.textContent = `This part couldn't load (${src}).`;
+      el.replaceChildren(p);
+    };
+    const tipper = (box) => {
+      const tip = document.createElement('div');
+      tip.className = 'tip';
+      tip.hidden = true;
+      box.appendChild(tip);
+      return {
+        show(ev, text) {
+          tip.textContent = text;
+          tip.hidden = false;
+          const b = box.getBoundingClientRect();
+          let x = ev.clientX - b.left + 12;
+          const y = ev.clientY - b.top + 12;
+          if (x + tip.offsetWidth > b.width) x = Math.max(0, x - tip.offsetWidth - 24);
+          tip.style.left = `${x}px`;
+          tip.style.top = `${y}px`;
+        },
+        hide() { tip.hidden = true; },
+      };
+    };
+    return { fmt, colors, done, fail, tipper };
+  })();
+</script>
+
+<script>
+  // One number inside a sentence: reads the row named by data-where.
+  dash.draw('num', (el) => {
+    const d = dash.data(el.dataset.source);
+    if (d.status !== 'ok') { el.textContent = '—'; if (d.status !== 'loading') BW.done(el); return; }
+    const conds = (el.dataset.where || '').split('&').filter(Boolean)
+      .map((p) => p.split('=').map(decodeURIComponent));
+    const row = d.data.find((r) => conds.every(([k, v]) => String(r[k]) === v));
+    el.textContent = row ? BW.fmt(row[el.dataset.field], el.dataset.fmt) : '—';
+    BW.done(el);
+  });
+
+  dash.draw('summary-rows', (tb) => {
+    const d = dash.data('summary');
+    if (d.status === 'error') { tb.replaceChildren(); return; }
+    const rows = d.status === 'ok' ? d.data : [];
+    const cols = [['definition', String], ['flags', d3.format(',d')], ['rate', d3.format('.1%')],
+      ['median_age', d3.format('.0f')], ['minutes_driven', d3.format('.0%')],
+      ['bounce_back', d3.format('.0%')], ['sticky', d3.format('.0%')]];
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      for (const [k, f] of cols) {
+        const td = document.createElement('td');
+        td.textContent = r[k] == null ? '—' : f(r[k]);
+        tr.appendChild(td);
+      }
+      return tr;
+    }));
+  });
+
+  dash.draw('example-rows', (tb) => {
+    const d = dash.data('examples');
+    const rows = d.status === 'ok' ? d.data : [];
+    const num = [['AGE', '.0f'], ['MPG', '.1f'], ['MPG_N', '.1f'], ['FPG', '.1f'], ['FPG_N', '.1f'],
+      ['FP36', '.1f'], ['FP36_N', '.1f'], ['PIE', '.3f'], ['PIE_N', '.3f']];
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      const name = document.createElement('td');
+      name.textContent = r.PLAYER_NAME;
+      tr.appendChild(name);
+      for (const [k, f] of num) {
+        const td = document.createElement('td');
+        td.textContent = r[k] == null ? '—' : d3.format(f)(r[k]);
+        tr.appendChild(td);
+      }
+      for (const k of ['production', 'new_high', 'skill', 'impact']) {
+        const td = document.createElement('td');
+        const yes = r[k] === true || r[k] === 'True';
+        td.className = yes ? 'yes' : 'no';
+        td.textContent = yes ? '✓' : '·';
+        tr.appendChild(td);
+      }
+      return tr;
+    }));
+  });
+</script>
+
+<script>
+  // Grouped line chart: breakout rate by age bin, one line per definition.
+  dash.draw('age-chart', (el) => {
+    const d = dash.data('by_age');
+    if (d.status === 'error') return BW.fail(el, 'rates by age');
+    if (d.status !== 'ok') { el.replaceChildren(); return; }
+    const rows = d.data;
+    const bins = [...new Set(rows.map((r) => r.AGE_BIN))];
+    const defs = [...new Set(rows.map((r) => r.definition))];
+    const W = el.clientWidth || 600, H = 280, m = { t: 12, r: 16, b: 30, l: 44 };
+    const x = d3.scalePoint(bins, [m.l, W - m.r]).padding(0.3);
+    const y = d3.scaleLinear([0, d3.max(rows, (r) => r.rate) * 1.08], [H - m.b, m.t]).nice();
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', 'Breakout rate by age for four definitions; all but Skill fall steeply with age.');
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8))
+      .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+    svg.append('g').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')).tickSize(-(W - m.l - m.r)))
+      .call((g) => g.select('.domain').remove())
+      .call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'));
+    const tip = BW.tipper(el);
+    defs.forEach((def, i) => {
+      const pts = rows.filter((r) => r.definition === def);
+      const c = BW.colors()[i];
+      svg.append('path').datum(pts).attr('fill', 'none').style('stroke', c).attr('stroke-width', 2)
+        .attr('d', d3.line().x((r) => x(r.AGE_BIN)).y((r) => y(r.rate)));
+      svg.append('g').selectAll('circle').data(pts).join('circle')
+        .attr('cx', (r) => x(r.AGE_BIN)).attr('cy', (r) => y(r.rate)).attr('r', 4).style('fill', c)
+        .on('pointermove', (ev, r) => tip.show(ev, `${r.definition}, age ${r.AGE_BIN}: ${d3.format('.1%')(r.rate)}`))
+        .on('pointerleave', () => tip.hide());
+    });
+  });
+
+  // Heatmap: Jaccard overlap between each pair of definitions.
+  dash.draw('overlap-chart', (el) => {
+    const d = dash.data('overlap');
+    if (d.status === 'error') return BW.fail(el, 'overlap');
+    if (d.status !== 'ok') { el.replaceChildren(); return; }
+    const rows = d.data;
+    const defs = [...new Set(rows.map((r) => r.a))];
+    el.replaceChildren();
+    const W = el.clientWidth || 600;
+    const tmp = d3.select(el).append('svg').attr('width', 0).attr('height', 0);
+    const labW = d3.max(defs, (t) => { const n = tmp.append('text').style('font-size', 'var(--cds-font-size-caption)').text(t); const w = n.node().getComputedTextLength(); n.remove(); return w; }) || 120;
+    tmp.remove();
+    const m = { t: 8, r: 8, b: 8, l: labW + 12 };
+    const cell = Math.max(36, Math.min(90, (W - m.l - m.r) / defs.length));
+    const H = m.t + cell * defs.length + m.b + 40;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', 'Overlap between breakout definitions. Production and New career high overlap most; Skill overlaps little with any.');
+    const tip = BW.tipper(el);
+    const op = d3.scaleLinear([0, 1], [0.06, 1]);
+    const g = svg.append('g');
+    g.selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => m.l + defs.indexOf(r.b) * cell).attr('y', (r) => m.t + defs.indexOf(r.a) * cell)
+      .attr('width', cell - 2).attr('height', cell - 2).attr('rx', 3)
+      .style('fill', BW.colors()[0]).style('fill-opacity', (r) => (r.a === r.b ? 0.04 : op(r.jaccard)))
+      .on('pointermove', (ev, r) => tip.show(ev, r.a === r.b ? r.a : `${r.a} & ${r.b}: ${d3.format('.0%')(r.jaccard)} overlap`))
+      .on('pointerleave', () => tip.hide());
+    g.selectAll('text.v').data(rows.filter((r) => r.a !== r.b)).join('text').attr('class', 'lbl')
+      .attr('x', (r) => m.l + defs.indexOf(r.b) * cell + cell / 2 - 1).attr('y', (r) => m.t + defs.indexOf(r.a) * cell + cell / 2 + 4)
+      .attr('text-anchor', 'middle').style('pointer-events', 'none').text((r) => d3.format('.0%')(r.jaccard));
+    g.selectAll('text.rl').data(defs).join('text')
+      .attr('x', m.l - 8).attr('y', (t, i) => m.t + i * cell + cell / 2 + 4).attr('text-anchor', 'end').text((t) => t);
+    g.selectAll('text.cl').data(defs).join('text')
+      .attr('x', (t, i) => m.l + i * cell + cell / 2).attr('y', m.t + defs.length * cell + 16).attr('text-anchor', 'middle')
+      .text((t, i) => ['Prod.', 'High', 'Skill', 'Impact'][i] ?? t);
+  });
+
+  // Grouped bars: rate by era, raw or age-standardized.
+  dash.draw('era-chart', (el) => {
+    const d = dash.data('by_era');
+    if (d.status === 'error') return BW.fail(el, 'rates by era');
+    if (d.status !== 'ok') { el.replaceChildren(); return; }
+    const sel = document.querySelector('#era-mode');
+    const key = sel ? sel.value : 'age_standardized';
+    const rows = d.data;
+    const eras = [...new Set(rows.map((r) => r.era))];
+    const defs = [...new Set(rows.map((r) => r.definition))];
+    const W = el.clientWidth || 600, H = 280, m = { t: 12, r: 12, b: 30, l: 44 };
+    const x0 = d3.scaleBand(eras, [m.l, W - m.r]).paddingInner(0.2).paddingOuter(0.05);
+    const x1 = d3.scaleBand(defs, [0, x0.bandwidth()]).padding(0.08);
+    const y = d3.scaleLinear([0, d3.max(rows, (r) => Math.max(r.raw, r.age_standardized)) * 1.05], [H - m.b, m.t]).nice();
+    el.replaceChildren();
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', 'Breakout rate by era for four definitions.');
+    svg.append('g').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')).tickSize(-(W - m.l - m.r)))
+      .call((g) => g.select('.domain').remove())
+      .call((g) => g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8))
+      .call((g) => g.select('.domain').style('stroke', 'var(--cds-chart-axis)'));
+    const tip = BW.tipper(el);
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => x0(r.era) + x1(r.definition)).attr('width', x1.bandwidth())
+      .attr('y', (r) => y(r[key])).attr('height', (r) => y(0) - y(r[key]))
+      .style('fill', (r) => BW.colors()[defs.indexOf(r.definition)])
+      .on('pointermove', (ev, r) => tip.show(ev, `${r.definition}, ${r.era}: ${d3.format('.1%')(r[key])}`))
+      .on('pointerleave', () => tip.hide());
+  });
+
+  for (const lg of document.querySelectorAll('.bw .legend')) {
+    lg.querySelectorAll('span').forEach((s, i) => s.style.setProperty('--sw', dash.colors[i]));
+  }
+  for (const sel of document.querySelectorAll('#era-mode')) {
+    sel.addEventListener('change', () => dash.draw('era-chart'));
+  }
+</script>

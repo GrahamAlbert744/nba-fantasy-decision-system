@@ -45,3 +45,7 @@ before anything else.
 | 26–27 | 1,337 | 11.7 % |
 | 28–30 | 1,567 | 8.9 % |
 | 31+ | 1,484 | 3.4 % |
+
+**Update 2026-12-13:** the four definitions above (production, new career high, skill,
+impact) were compared on one sample in `breakout_definition_workshop.md`. Thresholds now
+live in `breakout_definitions.yml`.

@@ -11,6 +11,8 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 - `2026-12-09_pull_transcript_pilot.py`: fetches captions for recent videos from the 3 channels → `data/raw/youtube/`
 - `2026-12-09_explore_phase1.py`: most-average player, breakout base rates, aging curve, transcript mentions → `data/outputs/phase1/`
 - `2026-12-09_backtest_breakout_model.py`: H1 rolling backtest (age baseline vs logistic vs boosting; stats vs stats + opportunity since 2026-12-12) and the current-season watch list → `data/outputs/h1/`
+- `2026-12-12_compare_breakout_definitions.py`: breakout definition workshop → `data/outputs/breakout_defs/`
+- `2026-12-13_export_breakout_workshop_page.py`: packages the workshop results as JSON for the comparison page
 - `2026-12-12_pull_player_game_logs.py`: every regular-season player-game, 1996-97 onward (LeagueGameLog) → `data/processed/player_games.parquet`
 - `build_flaim_snapshot_samples.py`
 - `build_sample_rankings.py`
