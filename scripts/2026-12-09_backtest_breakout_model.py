@@ -9,6 +9,10 @@ Method  : rolling origin. For each test season t (2008-09 ... 2024-25), train on
           whose outcome season ended by t (SEASON_START <= t-1); predict breakouts into t+1.
           Models: age-only baseline (smoothed rate by age), logistic regression, gradient
           boosting. Metrics: AUC, Brier, log loss, precision@k per season.
+Update  : 2026-12-12. Each model runs on two feature sets: v1 (13 stats known at the end of
+          t) and v2 (v1 + team opportunity on the opening-night team: vacated / incoming
+          minutes, team change). v2 needs data/processed/player_games.parquet
+          (scripts/2026-12-12_pull_player_game_logs.py). The watch list uses v2.
 """
 from __future__ import annotations
 
@@ -28,28 +32,34 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from nba_fantasy.analytics import add_rates  # noqa: E402
 from nba_fantasy.breakout_model import (  # noqa: E402
-    FEATURES, age_baseline, build_features, build_targets, precision_at_k,
+    FEATURES, FEATURES_V2, age_baseline, build_features, build_targets, precision_at_k,
+    team_opportunity,
 )
 
 OUT = ROOT / "data" / "outputs" / "h1"
+FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2}
 pd.set_option("display.width", 170)
 
 
-def fit_predict(train: pd.DataFrame, test: pd.DataFrame) -> dict[str, np.ndarray]:
-    med = train[FEATURES].median()
-    Xtr, Xte = train[FEATURES].fillna(med), test[FEATURES].fillna(med)
+def fit_predict(train: pd.DataFrame, test: pd.DataFrame) -> tuple[dict[str, np.ndarray], dict]:
+    """Age baseline plus logistic and boosting on each feature set. Returns predictions
+    keyed '<model>_<set>' and the fitted logistic pipelines keyed by set."""
     y = train["BREAKOUT"].astype(int)
-    # default L2 strength (C=1); passing C explicitly is deprecated in sklearn 1.10
-    logit = make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000))
-    logit.fit(Xtr, y)
-    gbm = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=300,
-                                         min_samples_leaf=40, random_state=0)
-    gbm.fit(Xtr, y)
-    return {
-        "age_baseline": age_baseline(train, test),
-        "logistic": logit.predict_proba(Xte)[:, 1],
-        "gbm": gbm.predict_proba(Xte)[:, 1],
-    }, logit
+    preds = {"age_baseline": age_baseline(train, test)}
+    logits = {}
+    for tag, feats in FEATURE_SETS.items():
+        med = train[feats].median()
+        Xtr, Xte = train[feats].fillna(med), test[feats].fillna(med)
+        # default L2 strength (C=1); passing C explicitly is deprecated in sklearn 1.10
+        logit = make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000))
+        logit.fit(Xtr, y)
+        gbm = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=300,
+                                             min_samples_leaf=40, random_state=0)
+        gbm.fit(Xtr, y)
+        preds[f"logistic_{tag}"] = logit.predict_proba(Xte)[:, 1]
+        preds[f"gbm_{tag}"] = gbm.predict_proba(Xte)[:, 1]
+        logits[tag] = logit
+    return preds, logits
 
 
 def main() -> None:
@@ -64,6 +74,9 @@ def main() -> None:
     cur = int(raw["SEASON_START"].max())          # in-progress season
     last_complete = cur - 1
     feat = build_features(add_rates(raw))
+    games = pd.read_parquet(ROOT / "data" / "processed" / "player_games.parquet")
+    opp = team_opportunity(games)
+    feat = feat.merge(opp, on=["PLAYER_ID", "SEASON_START"], how="left", validate="one_to_one")
     tgt = build_targets(feat, last_complete=last_complete)
     tgt = tgt[tgt["SEASON_START"] >= 1997]        # need a previous season in the data
     known = tgt[tgt["BREAKOUT"].notna()]
@@ -79,10 +92,10 @@ def main() -> None:
             test[f"p_{name}"] = v
         preds.append(test)
     pr = pd.concat(preds, ignore_index=True)
-    pr[["SEASON", "PLAYER_NAME", "AGE", "MPG", "FPG", "BREAKOUT", "p_age_baseline", "p_logistic",
-        "p_gbm"]].to_csv(OUT / "backtest_predictions.csv", index=False)
+    models = ["age_baseline"] + [f"{m}_{t}" for t in FEATURE_SETS for m in ("logistic", "gbm")]
+    pr[["SEASON", "PLAYER_NAME", "AGE", "MPG", "FPG", "NET_OPEN_MPG", "CHANGED_TEAM", "BREAKOUT"]
+       + [f"p_{m}" for m in models]].to_csv(OUT / "backtest_predictions.csv", index=False)
 
-    models = ["age_baseline", "logistic", "gbm"]
     y = pr["BREAKOUT"].to_numpy()
     rows = []
     for m in models:
@@ -98,8 +111,12 @@ def main() -> None:
                      "brier": brier_score_loss(y, p), "log_loss": log_loss(y, p),
                      f"precision_at_{args.k}": per.prec_k.mean(), "_per": per})
     base_per = rows[0]["_per"]
+    by_name = {r["model"]: r["_per"] for r in rows}
     for r in rows:
         r["seasons_beating_baseline_auc"] = int((r["_per"].auc > base_per.auc).sum())
+        v1 = r["model"].replace("_v2", "_v1")
+        r["seasons_v2_beats_v1_auc"] = (int((r["_per"].auc > by_name[v1].auc).sum())
+                                        if r["model"].endswith("_v2") else None)
     n_seasons = len(base_per)
     met = pd.DataFrame([{k: v for k, v in r.items() if k != "_per"} for r in rows])
     met.to_csv(OUT / "metrics.csv", index=False)
@@ -108,31 +125,51 @@ def main() -> None:
     print(met.round(3).to_string(index=False), "\n")
     print(f"(Brier of always predicting the base rate: {brier_score_loss(y, np.full_like(y, y.mean())):.4f})\n")
 
-    # Calibration of the logistic model by decile
-    pr["decile"] = pd.qcut(pr.p_logistic, 10, labels=False, duplicates="drop")
-    cal = pr.groupby("decile").agg(n=("BREAKOUT", "size"), predicted=("p_logistic", "mean"),
+    # Paired check, v2 vs v1 by season: mean AUC gain, its standard error, and a sign test
+    from math import comb
+    per_auc = pd.DataFrame({m: by_name[m].auc for m in models})
+    per_auc.to_csv(OUT / "per_season_auc.csv")
+    for m in ("logistic", "gbm"):
+        d = per_auc[f"{m}_v2"] - per_auc[f"{m}_v1"]
+        n, wins = len(d), int((d > 0).sum())
+        p_sign = sum(comb(n, k) for k in range(wins, n + 1)) / 2 ** n  # one-sided
+        print(f"{m}: v2 - v1 AUC by season: mean {d.mean():+.4f}, SE {d.std(ddof=1) / n ** 0.5:.4f}, "
+              f"wins {wins}/{n}, one-sided sign-test p = {p_sign:.3f}")
+    print()
+
+    # Opportunity, descriptively: breakout rate by net open minutes on the context team
+    q = pd.qcut(pr.NET_OPEN_MPG, 5)
+    print("== Breakout rate by net open minutes (quintiles, team MPG) ==")
+    print(pr.groupby(q, observed=True)["BREAKOUT"].agg(["size", "mean"]).round(3).to_string())
+    print("by team change:", pr.groupby("CHANGED_TEAM")["BREAKOUT"].mean().round(3).to_dict(), "\n")
+
+    # Calibration of the v2 logistic model by decile
+    pr["decile"] = pd.qcut(pr.p_logistic_v2, 10, labels=False, duplicates="drop")
+    cal = pr.groupby("decile").agg(n=("BREAKOUT", "size"), predicted=("p_logistic_v2", "mean"),
                                    actual=("BREAKOUT", "mean"))
     cal.to_csv(OUT / "calibration.csv")
-    print("== Logistic calibration by decile ==")
+    print("== Logistic v2 calibration by decile ==")
     print(cal.round(3).to_string(), "\n")
 
     # Final fit on everything known; coefficients + watch list for the in-progress season
     final_test = tgt[tgt.SEASON_START == last_complete].copy()
-    p, logit = fit_predict(known, final_test)
-    coefs = pd.Series(logit[-1].coef_[0], index=FEATURES).sort_values(key=abs, ascending=False)
+    p, logits = fit_predict(known, final_test)
+    coefs = pd.Series(logits["v2"][-1].coef_[0], index=FEATURES_V2).sort_values(key=abs, ascending=False)
     coefs.rename("std_coef").to_csv(OUT / "logit_coefficients.csv")
-    print("== Logistic coefficients (standardized; + = more likely to break out) ==")
+    print("== Logistic v2 coefficients (standardized; + = more likely to break out) ==")
     print(coefs.round(2).to_string(), "\n")
 
     for name, v in p.items():
         final_test[f"p_{name}"] = v
-    final_test["p_blend"] = (final_test.p_logistic + final_test.p_gbm) / 2
+    final_test["p_blend"] = (final_test.p_logistic_v2 + final_test.p_gbm_v2) / 2
+    final_test["p_blend_v1"] = (final_test.p_logistic_v1 + final_test.p_gbm_v1) / 2
     now = add_rates(raw[raw.SEASON_START == cur])[["PLAYER_ID", "GP", "MPG", "FPG"]]
     wl = final_test.merge(now, on="PLAYER_ID", how="left", suffixes=("", "_NOW"))
     wl["ON_PACE"] = ((wl.FPG_NOW - wl.FPG >= 5) & (wl.FPG_NOW >= 1.25 * wl.FPG))
     wl = wl.sort_values("p_blend", ascending=False)
-    cols = ["PLAYER_NAME", "TEAM_ABBREVIATION", "AGE", "MPG", "FPG", "FP36", "p_age_baseline",
-            "p_logistic", "p_gbm", "GP_NOW", "MPG_NOW", "FPG_NOW", "ON_PACE"]
+    cols = ["PLAYER_NAME", "TEAM_ABBREVIATION", "AGE", "MPG", "FPG", "NET_OPEN_MPG",
+            "CHANGED_TEAM", "p_age_baseline", "p_blend_v1", "p_blend", "GP_NOW", "MPG_NOW",
+            "FPG_NOW", "ON_PACE"]
     wl[cols].to_csv(OUT / f"watchlist_{cur}-{str(cur + 1)[-2:]}.csv", index=False)
     print(f"== Watch list: most likely breakouts in {cur}-{str(cur + 1)[-2:]} "
           f"(features from {last_complete}-{str(cur)[-2:]}); NOW = this season so far ==")
@@ -140,6 +177,11 @@ def main() -> None:
     top = wl.head(args.k)
     print(f"\nTop {args.k}: {int(top.ON_PACE.sum())} currently on pace for a breakout "
           f"({int(top.GP_NOW.notna().sum())} have played this season). Early-season, not a test.")
+    wl["v2_minus_v1"] = wl.p_blend - wl.p_blend_v1
+    print("\n== Biggest moves from adding opportunity (v2 - v1 blend) ==")
+    mv = wl.reindex(wl.v2_minus_v1.abs().sort_values(ascending=False).index).head(10)
+    print(mv[["PLAYER_NAME", "TEAM_ABBREVIATION", "AGE", "NET_OPEN_MPG", "CHANGED_TEAM",
+              "p_blend_v1", "p_blend", "FPG", "FPG_NOW"]].round(2).to_string(index=False))
 
 
 if __name__ == "__main__":

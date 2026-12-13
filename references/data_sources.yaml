@@ -37,6 +37,10 @@ numbers:
       updated" database without consent. So keep raw pulls private, and the fantasy use is a
       grey area for personal use only.
     checked: 2026-12-09
+    used: >
+      2026-12-09 LeagueDashPlayerStats (base + advanced, 1996-97 onward, 62 calls);
+      2026-12-12 LeagueGameLog player mode (31 calls, 744,294 player-games). No blocks from
+      the home IP at a 1 s delay.
   - name: Basketball-Reference
     url: https://www.basketball-reference.com/
     link_from: Graham

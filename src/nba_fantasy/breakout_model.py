@@ -17,6 +17,72 @@ FEATURES = [
     "HAS_PREV", "MPG_TREND", "FPG_TREND", "BOUNCE_GAP",
 ]
 
+# v2 (2026-12-12): opportunity on the player's opening-night team in t+1. The prediction
+# point moves from "end of season t" to "opening night of t+1" (offseason moves known).
+OPPORTUNITY_FEATURES = ["VACATED_MPG", "INCOMING_MPG", "NET_OPEN_MPG", "CHANGED_TEAM"]
+FEATURES_V2 = FEATURES + OPPORTUNITY_FEATURES
+
+
+def team_opportunity(games: pd.DataFrame) -> pd.DataFrame:
+    """Per (PLAYER_ID, SEASON_START=t): minutes opened up on his team going into t+1.
+
+    `games` is one row per player-game (SEASON_START, PLAYER_ID, TEAM_ID, GAME_ID,
+    GAME_DATE, MIN). The player's context team is his first-game team in t+1, or his
+    last-game team in t if he has no t+1 games (so "plays in t+1" is never a feature).
+
+    VACATED_MPG  = minutes other players logged *for that team* in t, by players who don't
+                   open t+1 with it (traded, signed elsewhere, retired, or out all of t+1)
+    INCOMING_MPG = total t minutes of other players who open t+1 with that team but didn't
+                   end t there (rookies bring 0: not captured)
+    Both are divided by the team's games in t, so units are team minutes per game.
+    NET_OPEN_MPG = VACATED_MPG - INCOMING_MPG; CHANGED_TEAM = he opens t+1 on a new team.
+    Rows for the last season in `games` get NaN (no t+1 yet).
+    """
+    g = games.sort_values(["SEASON_START", "PLAYER_ID", "GAME_DATE", "GAME_ID"])
+    first = g.groupby(["SEASON_START", "PLAYER_ID"])["TEAM_ID"].first()
+    last = g.groupby(["SEASON_START", "PLAYER_ID"])["TEAM_ID"].last()
+    tmin = g.groupby(["SEASON_START", "PLAYER_ID", "TEAM_ID"])["MIN"].sum()
+    totmin = g.groupby(["SEASON_START", "PLAYER_ID"])["MIN"].sum()
+    team_games = g.groupby(["SEASON_START", "TEAM_ID"])["GAME_ID"].nunique()
+
+    out = []
+    seasons = sorted(g["SEASON_START"].unique())
+    for t in seasons:
+        players = last.loc[t]
+        if t + 1 not in seasons:
+            out.append(pd.DataFrame({"PLAYER_ID": players.index, "SEASON_START": t}))
+            continue
+        open_next = first.loc[t + 1]
+        # minutes each (player, team) pair logged in t, flagged if the player left that team
+        tm = tmin.loc[t].rename("MIN").reset_index()
+        tm["OPEN_NEXT"] = tm["PLAYER_ID"].map(open_next)
+        tm["DEPARTED"] = tm["OPEN_NEXT"] != tm["TEAM_ID"]  # NaN != x -> True (gone)
+        vac_by_team = tm[tm["DEPARTED"]].groupby("TEAM_ID")["MIN"].sum()
+        # arrivals: open t+1 on a team other than the one they ended t with
+        arr = pd.DataFrame({"TEAM_ID": open_next, "END_T": open_next.index.map(players)})
+        arr = arr[arr["END_T"] != arr["TEAM_ID"]].copy()
+        arr["MIN"] = arr.index.map(totmin.loc[t]).fillna(0.0)
+        inc_by_team = arr.groupby("TEAM_ID")["MIN"].sum()
+
+        ctx = open_next.reindex(players.index).fillna(players)
+        own_tm = tm.set_index(["PLAYER_ID", "TEAM_ID"])
+        rows = pd.DataFrame({"PLAYER_ID": players.index, "SEASON_START": t,
+                             "CTX_TEAM": ctx.to_numpy()})
+        rows["CHANGED_TEAM"] = (open_next.reindex(players.index).notna()
+                                & (open_next.reindex(players.index) != players)).astype(int).to_numpy()
+        # remove the player's own contribution from his context team's totals
+        own_dep = [own_tm["MIN"].get((p, c), 0.0) if own_tm["DEPARTED"].get((p, c), False) else 0.0
+                   for p, c in zip(rows["PLAYER_ID"], rows["CTX_TEAM"])]
+        own_inc = np.where(rows["CHANGED_TEAM"] == 1,
+                           rows["PLAYER_ID"].map(totmin.loc[t]).fillna(0.0), 0.0)
+        games_t = rows["CTX_TEAM"].map(team_games.loc[t])
+        games_t = games_t.fillna(team_games.loc[t].max())  # team new in t+1 (expansion)
+        rows["VACATED_MPG"] = (rows["CTX_TEAM"].map(vac_by_team).fillna(0.0) - own_dep) / games_t
+        rows["INCOMING_MPG"] = (rows["CTX_TEAM"].map(inc_by_team).fillna(0.0) - own_inc) / games_t
+        rows["NET_OPEN_MPG"] = rows["VACATED_MPG"] - rows["INCOMING_MPG"]
+        out.append(rows.drop(columns="CTX_TEAM"))
+    return pd.concat(out, ignore_index=True)
+
 MIN_MINUTES = 500
 MIN_GP_NEXT = 40
 REL_JUMP = 0.25

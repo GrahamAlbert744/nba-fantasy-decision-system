@@ -20,7 +20,8 @@
 - **Artifact + audience:** a living NBA dashboard / report for me (later, league mates).
 - **Status:** active. Phase 1 exploration is done (2026-12-09): see
   [references/phase1_findings.md](references/phase1_findings.md). Phase 2 has begun.
-  H1 (the breakout model) beats the age baseline in 17/17 backtest seasons:
+  H1 (the breakout model) beats the age baseline in 17/17 backtest seasons, and team
+  opportunity (vacated minutes) adds a small, consistent gain:
   [references/h1_breakout_backtest.md](references/h1_breakout_backtest.md).
   The 2026-27 league format (points or 9-category) is still unconfirmed.
 - **Tools this teaches:** the connector registry, saved scripts against unofficial APIs,
