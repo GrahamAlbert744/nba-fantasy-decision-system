@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from nba_fantasy.analytics import add_rates
-from nba_fantasy.breakout_labels import jaccard, label_all, load_definitions
+from nba_fantasy.breakout_labels import jaccard, label_all, load_definitions, tracked_definitions
 
 CFG = load_definitions()
 
@@ -70,3 +70,13 @@ def test_jaccard():
     a = pd.Series([True, True, False, False])
     b = pd.Series([True, False, True, False])
     assert jaccard(a, b) == pytest.approx(1 / 3)
+
+
+def test_tracked_definitions_are_new_high_and_skill():
+    assert tracked_definitions(CFG) == ["new_high", "skill"]
+
+
+def test_tracked_definitions_rejects_unknown_and_handles_missing():
+    with pytest.raises(ValueError):
+        tracked_definitions({"tracked": ["nope"], "definitions": CFG["definitions"]})
+    assert tracked_definitions({"definitions": CFG["definitions"]}) == []

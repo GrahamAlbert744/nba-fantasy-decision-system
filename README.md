@@ -25,6 +25,8 @@
   H1 (the breakout model) beats the age baseline in 17/17 backtest seasons, and team
   opportunity (vacated minutes) adds a small, consistent gain:
   [references/h1_breakout_backtest.md](references/h1_breakout_backtest.md).
+  Breakout definition settled (2026-12-13): track **New career high** and **Skill**
+  ([references/breakout_definition_workshop.md](references/breakout_definition_workshop.md)).
   The 2026-27 league format (points or 9-category) is still unconfirmed.
 - **Tools this teaches:** the connector registry, saved scripts against unofficial APIs,
   subagents that read transcripts, the data / dataviz skills, an Artifact dashboard,

@@ -40,7 +40,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Update 2026-12-12:** team-opportunity features (`team_opportunity()`: minutes vacated or brought in on the player's opening-night team) are built from `data/processed/player_games.parquet` (744k player-games). Logistic AUC rises to 0.794, better in 13/17 seasons (sign-test p = 0.025). Next: draft slot.
 
-**Breakout definition workshop (2026-12-13):** four definitions (production, new career high, skill, impact) compared on one sample by `breakout_labels.py`; thresholds in `references/breakout_definitions.yml`, results in `references/breakout_definition_workshop.md`. Two-thirds of production breakouts are minutes-driven; skill breakouts are rare (2 %) and barely age-dependent. Graham still has to pick which definitions to track. 71 tests pass.
+**Breakout definition workshop (2026-12-13):** four definitions (production, new career high, skill, impact) compared on one sample by `breakout_labels.py`; thresholds in `references/breakout_definitions.yml`, results in `references/breakout_definition_workshop.md`. Two-thirds of production breakouts are minutes-driven; skill breakouts are rare (2 %) and barely age-dependent. **Tracked labels (Graham, 2026-12-13): New career high (headline breakout) and Skill (got better per minute)**, set by `tracked:` in the YAML; Production stays only for comparison with H1. 73 tests pass.
 
 ## Commands
 

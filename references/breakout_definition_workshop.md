@@ -83,7 +83,11 @@ high only: more minutes, not better per minute.
 4. **Impact (PIE) has fallen most in recent years** (3.8 %), which may reflect how PIE is
    distributed in today's game rather than fewer real improvements. Check before using.
 
-## Recommendation (Graham to choose)
+## Decision (2026-12-13, Graham)
+
+**Tracked labels: New career high and Skill**, recorded as `tracked: [new_high, skill]` in
+`breakout_definitions.yml` and read by `tracked_definitions()`. Production is kept only to
+compare with the H1 model. The recommendation it follows:
 
 Track two labels rather than one:
 - **New career high** as the headline "breakout" (what fans and fantasy players mean,

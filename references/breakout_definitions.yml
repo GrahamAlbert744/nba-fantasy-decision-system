@@ -7,6 +7,11 @@
 # Metrics: FPG = NBA.com fantasy points per game; FP36 = the same per 36 minutes;
 # PIE = NBA.com Player Impact Estimate (the player's share of all game events, 0-1).
 
+# Decision 2026-12-13 (Graham): track these two from now on. new_high is the headline
+# "breakout" (production without injury bounce-backs); skill is "actually got better".
+# production stays computed only for comparison with the H1 model.
+tracked: [new_high, skill]
+
 eligible:            # the common sample every definition is judged on
   min_minutes_t: 500       # season t
   min_games_next: 40       # season t+1 (descriptive workshop, not a prediction target)

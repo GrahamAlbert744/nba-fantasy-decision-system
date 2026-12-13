@@ -12,7 +12,9 @@ it never saw.
 
 1. **Breakouts: define, track, predict.** Sit down and decide what a "breakout" actually
    is, compare the definitions on real data, then track and predict breakouts season over
-   season. (Started: label v1 and the H1 backtest, `references/h1_breakout_backtest.md`.)
+   season. (Started: label v1 and the H1 backtest, `references/h1_breakout_backtest.md`.
+   Definition chosen 2026-12-13: track New career high and Skill,
+   `references/breakout_definition_workshop.md`.)
 2. **Today's stars vs past stars.** Place current high performers against stars of past
    decades on an era-adjusted scale: pace, scoring environment, the three-point revolution,
    rule changes, age and minutes all accounted for.

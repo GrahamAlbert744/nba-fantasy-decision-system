@@ -21,6 +21,18 @@ def load_definitions(path: Path = DEFAULT_CONFIG) -> dict:
         return yaml.safe_load(f)
 
 
+def tracked_definitions(cfg: dict) -> list[str]:
+    """Names of the definitions chosen for tracking (the `tracked` list in the config).
+
+    Raises ValueError if the list names a definition that isn't defined.
+    """
+    tracked = list(cfg.get("tracked", []))
+    unknown = [t for t in tracked if t not in cfg["definitions"]]
+    if unknown:
+        raise ValueError(f"tracked names unknown definitions: {unknown}")
+    return tracked
+
+
 def season_triples(df: pd.DataFrame) -> pd.DataFrame:
     """One row per player-season t, with t+1 (suffix _N) and t+2 (suffix _N2) joined,
     plus career context known at t: CAREER_BEST_FPG (best FPG in any season <= t with
