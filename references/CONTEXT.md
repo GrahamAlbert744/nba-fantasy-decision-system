@@ -16,6 +16,7 @@ As of 2026-12-09. Data dictionaries, source catalogs, manuals and other explanat
 - `h1_breakout_backtest.md`: H1 result: breakout model vs age baseline, coefficients, 2026-27 watch list, next steps
 - `research_plan.md`: plan for the four aims (breakouts, cross-era stars, award models, factoids): confounders, data, baselines, evaluation
 - `roy_model.md`: Rookie of the Year model, backtest results, what drives the vote, current race
+- `mip_model.md`: Most Improved Player model, backtest results, what voters reward, current race
 - `factoids.md`: running log of findings with number, method, controls, caveat, status
 - `flaim_live_capture_checklist.md`
 - `phase_checklist.md`

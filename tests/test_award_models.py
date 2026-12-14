@@ -46,3 +46,35 @@ def test_season_ranks_finds_winner_position():
     assert ranks.loc[2001, "predicted"] == "P2"
     s = summarize_ranks(ranks)
     assert s["top1"] == 0.0 and s["top3"] == 1.0
+
+
+# --- MIP -------------------------------------------------------------------------------
+def _s(pid, start, gp, mins, pts, fpts, pie=0.1, age=22):
+    return {"PLAYER_ID": pid, "PLAYER_NAME": f"P{pid}", "SEASON_START": start, "GP": gp,
+            "MIN": mins, "PTS": pts, "REB": 0, "AST": 0, "STL": 0, "BLK": 0, "TOV": 0,
+            "FGA": 100, "FG3A": 10, "FTA": 10, "NBA_FANTASY_PTS": fpts, "PIE": pie,
+            "TS_PCT": 0.55, "USG_PCT": 0.2, "W_PCT": 0.5, "AGE": age + start - 2001}
+
+
+MIP_SEASONS = pd.DataFrame([
+    _s(99, 2000, 80, 2000, 800, 1600),                                 # filler: first data season
+    _s(1, 2001, 80, 1600, 800, 1600), _s(1, 2002, 80, 2800, 1800, 3200),  # big jump: 10 -> 22.5 PPG
+    _s(2, 2001, 80, 1600, 800, 1600), _s(2, 2002, 80, 1600, 820, 1650),   # flat
+    _s(3, 2001, 80, 1600, 800, 1600), _s(3, 2002, 20, 1000, 600, 900),    # too few games in 2002
+    _s(4, 2001, 10, 100, 40, 80), _s(4, 2002, 80, 2400, 1200, 2400),      # under 200 prior minutes
+])
+
+
+def test_mip_table_candidates_and_labels():
+    from nba_fantasy.award_models import mip_features, mip_table
+    from nba_fantasy.breakout_labels import load_definitions
+    cfg = load_definitions()
+    votes = pd.DataFrame({"PLAYER_ID": [1], "SEASON_START": [2002], "award_share": [0.8],
+                          "won": [True]})
+    t = mip_table(MIP_SEASONS, votes, cfg).set_index("PLAYER_ID")
+    assert set(t.index) == {1, 2}                       # 3: half-season rule; 4: prior minutes
+    assert (t["SEASON_START"] == 2002).all() and (t["PRIOR_SEASON"] == 2001).all()
+    assert t.loc[1, "D_PPG"] == pytest.approx(12.5)
+    assert t.loc[1, "BO_new_high"] == 1.0 and t.loc[2, "BO_new_high"] == 0.0
+    assert t.loc[1, "won"] and not t.loc[2, "won"] and t.loc[2, "award_share"] == 0.0
+    assert set(mip_features(cfg)) <= set(t.columns)

@@ -71,3 +71,65 @@ def summarize_ranks(ranks: pd.DataFrame) -> dict:
     r = ranks["winner_rank"]
     return {"seasons": len(r), "top1": float((r == 1).mean()), "top3": float((r <= 3).mean()),
             "mean_rank": float(r.mean()), "worst_rank": float(r.max())}
+
+
+# --- Most Improved Player -------------------------------------------------------------
+# Changes from the prior season (t) to the award season (t+1), plus the award-season level.
+MIP_RAW = ["D_PPG", "D_MPG", "D_FPG", "D_FP36", "D_PIE", "D_USG", "D_TS", "D_WPCT",
+           "PPG_N", "GP_SHARE_N", "AGE_N", "YEARS", "GAIN_OVER_BEST"]
+
+
+def mip_features(cfg: dict) -> list[str]:
+    """Z-scored change features plus one 0/1 column per tracked breakout label."""
+    from nba_fantasy.breakout_labels import tracked_definitions
+    return [f"Z_{c}" for c in MIP_RAW] + [f"BO_{t}" for t in tracked_definitions(cfg)]
+
+
+def mip_table(seasons: pd.DataFrame, votes: pd.DataFrame | None = None, cfg: dict | None = None,
+              min_gp_share: float = 0.5, min_prior_minutes: float = 200) -> pd.DataFrame:
+    """One row per MIP candidate: a player with a prior season (200+ minutes) who played at
+    least half his team's games so far in the award season.
+
+    SEASON_START is the award season (so season_ranks works); PRIOR_SEASON is the one before.
+    The tracked breakout labels (breakout_definitions.yml) are added as 0/1 features.
+    votes: link_to_nba output for award == "MIP"; targets as in rookie_table.
+    """
+    from nba_fantasy.analytics import add_rates
+    from nba_fantasy.breakout_labels import (label_definition, load_definitions,
+                                             season_triples, tracked_definitions)
+    cfg = cfg or load_definitions()
+    r = add_rates(seasons).sort_values(["PLAYER_ID", "SEASON_START"])
+    r["PPG"] = r["PTS"] / r["GP"].where(r["GP"] > 0)
+    r["YEARS"] = r.groupby("PLAYER_ID").cumcount() + 1  # seasons in the data up to t
+    tr = season_triples(r)
+    nxt = r[["PLAYER_ID", "SEASON_START", "PPG", "USG_PCT", "TS_PCT", "W_PCT", "AGE"]].copy()
+    nxt["SEASON_START"] -= 1
+    tr = tr.merge(nxt, on=["PLAYER_ID", "SEASON_START"], how="inner", suffixes=("", "_N"))
+    games = r.groupby("SEASON_START")["GP"].max()
+    tr["GP_SHARE_N"] = tr["GP_N"] / (tr["SEASON_START"] + 1).map(games)
+    tr = tr[(tr["GP_SHARE_N"] >= min_gp_share) & (tr["MIN"] >= min_prior_minutes)].copy()
+
+    tr["D_PPG"] = tr["PPG_N"] - tr["PPG"]
+    tr["D_MPG"] = tr["MPG_N"] - tr["MPG"]
+    tr["D_FPG"] = tr["FPG_N"] - tr["FPG"]
+    tr["D_FP36"] = tr["FP36_N"] - tr["FP36"]
+    tr["D_PIE"] = tr["PIE_N"] - tr["PIE"]
+    tr["D_USG"] = tr["USG_PCT_N"] - tr["USG_PCT"]
+    tr["D_TS"] = tr["TS_PCT_N"] - tr["TS_PCT"]
+    tr["D_WPCT"] = tr["W_PCT_N"] - tr["W_PCT"]
+    tr["GAIN_OVER_BEST"] = tr["FPG_N"] - tr["CAREER_BEST_FPG"]
+    for t in tracked_definitions(cfg):
+        tr[f"BO_{t}"] = label_definition(tr, cfg["definitions"][t]).astype(float)
+
+    tr = tr.rename(columns={"SEASON_START": "PRIOR_SEASON"})
+    tr["SEASON_START"] = tr["PRIOR_SEASON"] + 1
+    for c in MIP_RAW:
+        g = tr.groupby("SEASON_START")[c]
+        tr[f"Z_{c}"] = ((tr[c] - g.transform("mean")) / g.transform("std")).fillna(0.0)
+    if votes is not None and len(votes):
+        v = votes[["PLAYER_ID", "SEASON_START", "award_share", "won"]].dropna(subset=["PLAYER_ID"])
+        tr = tr.merge(v, on=["PLAYER_ID", "SEASON_START"], how="left")
+        has = tr["SEASON_START"].isin(set(v["SEASON_START"]))
+        tr.loc[has, "award_share"] = tr.loc[has, "award_share"].fillna(0.0)
+        tr.loc[has, "won"] = tr.loc[has, "won"].fillna(False).astype(bool)
+    return tr.reset_index(drop=True)

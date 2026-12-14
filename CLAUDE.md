@@ -44,7 +44,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Award data (2026-12-13):** Basketball-Reference award voting, 1996-97 to 2025-26 (MVP, ROY, DPOY, SMOY, MIP, Clutch; 2,290 vote rows) at `data/processed/award_votes.parquet`, parsed by `awards.py` and linked to NBA.com ids by `link_to_nba()` (name + season). MIP check: New career high flags 21/26 eligible MIP winners, Skill 7/26. 
 
-**ROY model (2026-12-13):** `award_models.py` + `scripts/2026-12-13_backtest_roy_model.py` → `data/outputs/roy/`; write-up `references/roy_model.md`. Logistic picks the winner in 83 % of seasons (leave-one-season-out, 29 seasons) vs 72 % for the top-scoring-rookie baseline; not a significant edge. Next award: MIP. 81 tests pass.
+**ROY model (2026-12-13):** `award_models.py` + `scripts/2026-12-13_backtest_roy_model.py` → `data/outputs/roy/`; write-up `references/roy_model.md`. Logistic picks the winner in 83 % of seasons (leave-one-season-out, 29 seasons) vs 72 % for the top-scoring-rookie baseline; not a significant edge.
+
+**MIP model (2026-12-13):** `mip_table()` + `scripts/2026-12-13_backtest_mip_model.py` → `data/outputs/mip/`; write-up `references/mip_model.md`. Logistic picks 41 % of winners (top-3 66 %) leave-one-season-out vs 21 % for the biggest points jump; better in 18 seasons, worse in 4 (p = 0.004). The tracked breakout labels add a little, not significantly. Next award: MVP. 82 tests pass.
 
 ## Commands
 
@@ -60,6 +62,7 @@ The environment is the repo's `.venv` (Python 3.14, `requirements.txt`; created 
 .venv\Scripts\python scripts\2026-12-13_pull_bbref_awards.py --start 1997 --end 2026   # cached; 4 s between pages
 .venv\Scripts\python scripts\2026-12-13_check_breakouts_vs_mip.py
 .venv\Scripts\python scripts\2026-12-13_backtest_roy_model.py                # ROY backtest + current race -> data/outputs/roy/
+.venv\Scripts\python scripts\2026-12-13_backtest_mip_model.py                # MIP backtest + current race -> data/outputs/mip/
 pytest tests/test_waiver.py -k <name>    # single test
 python scripts/run_waiver_analysis.py --run-mode sample --punt-strategy balanced
 python scripts/rank_points_draft_board.py --run-mode sample   # points league; live mode refuses MOCK data
