@@ -133,3 +133,81 @@ def mip_table(seasons: pd.DataFrame, votes: pd.DataFrame | None = None, cfg: dic
         tr.loc[has, "award_share"] = tr.loc[has, "award_share"].fillna(0.0)
         tr.loc[has, "won"] = tr.loc[has, "won"].fillna(False).astype(bool)
     return tr.reset_index(drop=True)
+
+
+# --- Most Valuable Player -------------------------------------------------------------
+MVP_RAW = ["PPG", "RPG", "APG", "STOCKS_PG", "MPG", "GP_SHARE", "PIE", "TS_PCT", "USG_PCT",
+           "NET_RATING", "PM_PG", "TEAM_WPCT", "PREV_MVP_SHARE"]
+MVP_FEATURES = [f"Z_{c}" for c in MVP_RAW] + ["TEAM_TOP3", "PREV_MVP_WON"]
+MVP_GAMES_RULE_FROM = 2023  # 65-game eligibility rule, from 2023-24
+
+
+def team_records(seasons: pd.DataFrame) -> pd.DataFrame:
+    """Approximate team win % per season: the record of the team's player with the most
+    games (players traded mid-season left out). Adds the team's rank in the league."""
+    s = seasons[seasons.get("TEAM_COUNT", 1) == 1]
+    top = s.sort_values("GP", ascending=False).drop_duplicates(["SEASON_START", "TEAM_ID"])
+    t = top[["SEASON_START", "TEAM_ID", "W_PCT"]].rename(columns={"W_PCT": "TEAM_WPCT"})
+    t["TEAM_RANK"] = t.groupby("SEASON_START")["TEAM_WPCT"].rank(ascending=False, method="min")
+    return t
+
+
+def mvp_table(seasons: pd.DataFrame, votes: pd.DataFrame | None = None,
+              min_gp_share: float = 0.5, min_mpg: float = 25.0) -> pd.DataFrame:
+    """One row per MVP candidate: half the season or more at 25+ minutes a game; from
+    2023-24 on, also the 65-game rule (scaled to games played so far in a season under way).
+
+    votes: link_to_nba output for all awards (the MVP rows give the target, and last
+    season's MVP share is a feature: known before the season, and voters weigh it).
+    """
+    d = seasons.copy()
+    gp = d["GP"].where(d["GP"] > 0)
+    d["PPG"], d["RPG"], d["APG"] = d["PTS"] / gp, d["REB"] / gp, d["AST"] / gp
+    d["STOCKS_PG"] = (d["STL"] + d["BLK"]) / gp
+    d["MPG"] = d["MIN"] / gp
+    d["PM_PG"] = d["PLUS_MINUS"] / gp
+    season_len = d.groupby("SEASON_START")["GP"].transform("max").clip(upper=82)
+    d["GP_SHARE"] = d["GP"] / season_len
+    tr = team_records(seasons)
+    d = d.merge(tr, on=["SEASON_START", "TEAM_ID"], how="left")
+    d["TEAM_WPCT"] = d["TEAM_WPCT"].fillna(d["W_PCT"])  # traded players: their own games
+    d["TEAM_TOP3"] = (d["TEAM_RANK"] <= 3).astype(float)
+    ok = (d["GP_SHARE"] >= min_gp_share) & (d["MPG"] >= min_mpg)
+    rule = d["SEASON_START"] >= MVP_GAMES_RULE_FROM
+    ok &= ~rule | (d["GP"] >= 65 * season_len / 82)
+    d = d[ok].copy()
+
+    d["PREV_MVP_SHARE"], d["PREV_MVP_WON"] = 0.0, 0.0
+    if votes is not None and len(votes):
+        mv = votes[(votes["award"] == "MVP")].dropna(subset=["PLAYER_ID"])
+        prev = mv[["PLAYER_ID", "SEASON_START", "award_share", "won"]].copy()
+        prev["SEASON_START"] += 1
+        d = d.drop(columns=["PREV_MVP_SHARE", "PREV_MVP_WON"]).merge(
+            prev.rename(columns={"award_share": "PREV_MVP_SHARE", "won": "PREV_MVP_WON"}),
+            on=["PLAYER_ID", "SEASON_START"], how="left")
+        d["PREV_MVP_SHARE"] = d["PREV_MVP_SHARE"].fillna(0.0)
+        d["PREV_MVP_WON"] = d["PREV_MVP_WON"].fillna(False).astype(float)
+        cur = mv[["PLAYER_ID", "SEASON_START", "award_share", "won"]]
+        d = d.merge(cur, on=["PLAYER_ID", "SEASON_START"], how="left")
+        has = d["SEASON_START"].isin(set(cur["SEASON_START"]))
+        d.loc[has, "award_share"] = d.loc[has, "award_share"].fillna(0.0)
+        d.loc[has, "won"] = d.loc[has, "won"].fillna(False).astype(bool)
+    for c in MVP_RAW:
+        g = d.groupby("SEASON_START")[c]
+        d[f"Z_{c}"] = ((d[c] - g.transform("mean")) / g.transform("std")).fillna(0.0)
+    return d.reset_index(drop=True)
+
+
+def mvp_baseline(df: pd.DataFrame) -> pd.Series:
+    """The research plan's baseline: the best player by PIE on a top-3 team (by win %);
+    everyone else ranked below them by PIE."""
+    return df["PIE"].fillna(0) + 1000.0 * df["TEAM_TOP3"]
+
+
+def sign_test_p(better: int, worse: int) -> float:
+    """Two-sided exact sign test (ties dropped): how likely a split this uneven is by chance."""
+    from math import comb
+    n, k = better + worse, min(better, worse)
+    if n == 0:
+        return 1.0
+    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n)

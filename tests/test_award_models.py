@@ -78,3 +78,50 @@ def test_mip_table_candidates_and_labels():
     assert t.loc[1, "BO_new_high"] == 1.0 and t.loc[2, "BO_new_high"] == 0.0
     assert t.loc[1, "won"] and not t.loc[2, "won"] and t.loc[2, "award_share"] == 0.0
     assert set(mip_features(cfg)) <= set(t.columns)
+
+
+# --- MVP -------------------------------------------------------------------------------
+def _m(pid, start, team, gp, mpg, pts, pie, w_pct, count=1):
+    return {"PLAYER_ID": pid, "PLAYER_NAME": f"P{pid}", "SEASON_START": start, "TEAM_ID": team,
+            "TEAM_COUNT": count, "GP": gp, "MIN": gp * mpg, "PTS": gp * pts, "REB": gp * 5,
+            "AST": gp * 5, "STL": gp, "BLK": gp, "PLUS_MINUS": gp * 2, "PIE": pie,
+            "TS_PCT": 0.6, "USG_PCT": 0.3, "NET_RATING": 5.0, "W_PCT": w_pct}
+
+
+MVP_SEASONS = pd.DataFrame([
+    _m(1, 2022, 10, 82, 35, 30, 0.20, 0.70), _m(2, 2022, 20, 82, 34, 25, 0.18, 0.60),
+    _m(3, 2022, 30, 82, 30, 20, 0.15, 0.40), _m(4, 2022, 40, 82, 33, 22, 0.16, 0.65),
+    _m(5, 2022, 50, 42, 36, 28, 0.19, 0.30),                        # just over half: still in
+    _m(6, 2022, 60, 82, 15, 10, 0.10, 0.50),                        # under 25 MPG: out
+    _m(1, 2023, 10, 60, 35, 32, 0.21, 0.70),                        # 60 games after the rule: out
+    _m(2, 2023, 20, 82, 34, 27, 0.19, 0.62),                        # full season, so the rule applies at 65
+])
+MVP_VOTES = pd.DataFrame({"award": ["MVP", "MVP", "MVP"], "PLAYER_ID": [1, 2, 2],
+                          "SEASON_START": [2022, 2022, 2023], "award_share": [0.9, 0.5, 0.8],
+                          "won": [True, False, True]})
+
+
+def test_mvp_table_eligibility_games_rule_and_prior_votes():
+    from nba_fantasy.award_models import MVP_FEATURES, mvp_table
+    t = mvp_table(MVP_SEASONS, MVP_VOTES).set_index(["SEASON_START", "PLAYER_ID"])
+    assert set(t.loc[2022].index) == {1, 2, 3, 4, 5}
+    assert set(t.loc[2023].index) == {2}                 # player 1 misses the 65-game rule
+    assert t.loc[(2023, 2), "PREV_MVP_SHARE"] == 0.5 and t.loc[(2023, 2), "PREV_MVP_WON"] == 0.0
+    assert t.loc[(2022, 3), "award_share"] == 0.0 and not t.loc[(2022, 3), "won"]
+    assert set(MVP_FEATURES) <= set(t.columns)
+
+
+def test_mvp_baseline_prefers_top3_team():
+    from nba_fantasy.award_models import mvp_baseline, mvp_table
+    t = mvp_table(MVP_SEASONS, MVP_VOTES)
+    t = t[t.SEASON_START == 2022].assign(base=lambda x: mvp_baseline(x))
+    # player 5 has the 2nd-best PIE but the worst team: ranks below all top-3-team players
+    order = t.sort_values("base", ascending=False)["PLAYER_ID"].tolist()
+    assert order[0] == 1 and order.index(5) > order.index(4)
+
+
+def test_sign_test_p():
+    from nba_fantasy.award_models import sign_test_p
+    assert sign_test_p(0, 0) == 1.0
+    assert sign_test_p(18, 4) == pytest.approx(0.00434, abs=1e-4)
+    assert sign_test_p(3, 3) == 1.0
