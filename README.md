@@ -27,6 +27,8 @@
   [references/h1_breakout_backtest.md](references/h1_breakout_backtest.md).
   Breakout definition settled (2026-12-13): track **New career high** and **Skill**
   ([references/breakout_definition_workshop.md](references/breakout_definition_workshop.md)).
+  Award voting 1996-97 to 2025-26 is pulled; New career high flags 21 of 26 eligible MIP
+  winners. Next: the Rookie of the Year model.
   The 2026-27 league format (points or 9-category) is still unconfirmed.
 - **Tools this teaches:** the connector registry, saved scripts against unofficial APIs,
   subagents that read transcripts, the data / dataviz skills, an Artifact dashboard,

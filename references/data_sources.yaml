@@ -53,7 +53,11 @@ numbers:
       page forbids building tools from scraped data and using its data to train generative
       AI. Rate limit reportedly about 20 requests/min. Use it for one-off manual exports of
       small tables (MVP voting history, awards), not bulk crawling. Get bulk history elsewhere.
-    checked: 2026-12-09
+    used: >
+      2026-12-13: 30 season award pages (/awards/awards_1997..2026.html) pulled once by
+      scripts/2026-12-13_pull_bbref_awards.py, 4 s apart, robots.txt checked per URL, no 429s.
+      Cached in data/raw/bbref_awards/2026-12-13/ with a manifest; never committed.
+    checked: 2026-12-13
   - name: Cleaning the Glass
     url: https://cleaningtheglass.com/
     link_from: Graham

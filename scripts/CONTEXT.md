@@ -13,6 +13,8 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 - `2026-12-09_backtest_breakout_model.py`: H1 rolling backtest (age baseline vs logistic vs boosting; stats vs stats + opportunity since 2026-12-12) and the current-season watch list → `data/outputs/h1/`
 - `2026-12-12_compare_breakout_definitions.py`: breakout definition workshop → `data/outputs/breakout_defs/`
 - `2026-12-13_export_breakout_workshop_page.py`: packages the workshop results as JSON for the comparison page
+- `2026-12-13_pull_bbref_awards.py`: polite, cached pull of Basketball-Reference season award pages → `data/processed/award_votes.parquet`
+- `2026-12-13_check_breakouts_vs_mip.py`: how often each breakout definition flags MIP winners and vote-getters
 - `2026-12-12_pull_player_game_logs.py`: every regular-season player-game, 1996-97 onward (LeagueGameLog) → `data/processed/player_games.parquet`
 - `build_flaim_snapshot_samples.py`
 - `build_sample_rankings.py`

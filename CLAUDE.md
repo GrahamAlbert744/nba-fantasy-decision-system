@@ -40,7 +40,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Update 2026-12-12:** team-opportunity features (`team_opportunity()`: minutes vacated or brought in on the player's opening-night team) are built from `data/processed/player_games.parquet` (744k player-games). Logistic AUC rises to 0.794, better in 13/17 seasons (sign-test p = 0.025). Next: draft slot.
 
-**Breakout definition workshop (2026-12-13):** four definitions (production, new career high, skill, impact) compared on one sample by `breakout_labels.py`; thresholds in `references/breakout_definitions.yml`, results in `references/breakout_definition_workshop.md`. Two-thirds of production breakouts are minutes-driven; skill breakouts are rare (2 %) and barely age-dependent. **Tracked labels (Graham, 2026-12-13): New career high (headline breakout) and Skill (got better per minute)**, set by `tracked:` in the YAML; Production stays only for comparison with H1. 73 tests pass.
+**Breakout definition workshop (2026-12-13):** four definitions (production, new career high, skill, impact) compared on one sample by `breakout_labels.py`; thresholds in `references/breakout_definitions.yml`, results in `references/breakout_definition_workshop.md`. Two-thirds of production breakouts are minutes-driven; skill breakouts are rare (2 %) and barely age-dependent. **Tracked labels (Graham, 2026-12-13): New career high (headline breakout) and Skill (got better per minute)**, set by `tracked:` in the YAML; Production stays only for comparison with H1.
+
+**Award data (2026-12-13):** Basketball-Reference award voting, 1996-97 to 2025-26 (MVP, ROY, DPOY, SMOY, MIP, Clutch; 2,290 vote rows) at `data/processed/award_votes.parquet`, parsed by `awards.py` and linked to NBA.com ids by `link_to_nba()` (name + season). MIP check: New career high flags 21/26 eligible MIP winners, Skill 7/26. Next: the ROY model. 78 tests pass.
 
 ## Commands
 
@@ -53,6 +55,8 @@ The environment is the repo's `.venv` (Python 3.14, `requirements.txt`; created 
 .venv\Scripts\python scripts\2026-12-09_explore_phase1.py                    # writes data/outputs/phase1/
 .venv\Scripts\python scripts\2026-12-12_pull_player_game_logs.py --start 1996 # player-game logs (needed by the backtest)
 .venv\Scripts\python scripts\2026-12-09_backtest_breakout_model.py           # H1 backtest + watch list -> data/outputs/h1/
+.venv\Scripts\python scripts\2026-12-13_pull_bbref_awards.py --start 1997 --end 2026   # cached; 4 s between pages
+.venv\Scripts\python scripts\2026-12-13_check_breakouts_vs_mip.py
 pytest tests/test_waiver.py -k <name>    # single test
 python scripts/run_waiver_analysis.py --run-mode sample --punt-strategy balanced
 python scripts/rank_points_draft_board.py --run-mode sample   # points league; live mode refuses MOCK data

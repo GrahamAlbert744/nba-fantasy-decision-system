@@ -118,7 +118,12 @@ disagrees with the voters" cases are the richest source.
 
 ---
 
-## Data decision needed: award labels and pre-1996 history
+## Data decision: award labels and pre-1996 history
+
+**Decided 2026-12-13 (Graham): Option A.** Pulled with
+`scripts/2026-12-13_pull_bbref_awards.py` (30 pages, 1996-97 to 2025-26, 4 s apart,
+robots.txt checked per URL) → `data/processed/award_votes.parquet` (2,290 vote rows: MVP,
+ROY, DPOY, SMOY, MIP, Clutch). Pre-1996 history is not pulled yet.
 
 | Option | Gives | Cost |
 |---|---|---|

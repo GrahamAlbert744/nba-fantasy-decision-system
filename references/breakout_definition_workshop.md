@@ -97,6 +97,30 @@ Track two labels rather than one:
 Keep Production for continuity with H1. Validate all of them against **Most Improved Player
 winners** once award data is pulled.
 
+## External check: Most Improved Player winners (2026-12-13)
+
+`scripts/2026-12-13_check_breakouts_vs_mip.py`, with MIP voting from Basketball-Reference
+(all 712 vote rows linked to NBA.com ids). 26 of the 30 winners (1996-97 to 2025-26) are in
+the workshop sample; the 4 earliest are not (under 500 minutes the year before, or careers
+begun before 1996-97).
+
+| Definition | Winners flagged | Top-3 vote-getters flagged | All vote-getters | All players | Lift for winners |
+|---|---|---|---|---|---|
+| Production | 23 / 26 (88 %) | 83 % | 55 % | 14.9 % | 5.9× |
+| **New career high** | 21 / 26 (81 %) | 79 % | 45 % | 10.0 % | 8.0× |
+| **Skill** | 7 / 26 (27 %) | 18 % | 7 % | 2.0 % | 13.7× |
+| Impact | 13 / 26 (50 %) | 50 % | 28 % | 5.8 % | 8.7× |
+
+- **Voters reward opportunity.** Most winners are New-career-high breakouts; only about a
+  quarter got better per minute at the same playing time. Skill has the highest lift, so
+  when it fires on a vote-getter it is a strong signal, but it misses most winners by design.
+- **Missed by both tracked labels:** Jermaine O'Neal (2002), Danny Granger (2009), Goran
+  Dragić (2014), Julius Randle (2021): big jumps from an already-solid level, under the 25 %
+  bar. Julius Randle is flagged by Production but not New high, because his earlier best was
+  close.
+- **Verdict:** the tracked pair holds up. New career high matches what voters mean by
+  "improved"; Skill is a separate, rarer signal. No threshold was tuned to this check.
+
 ## Limits
 
 - FPG is NBA.com fantasy points, a fantasy-flavoured box-score summary; defence is thin.
