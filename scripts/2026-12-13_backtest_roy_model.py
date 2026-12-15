@@ -98,7 +98,7 @@ def main() -> None:
     print("\n== Winner's rank among all rookies (1 = model's top pick) ==")
     print(summary.round(3).to_string(index=False))
 
-    p1.to_csv(OUT / "per_season.csv")
+    pd.concat([p1, p2]).to_csv(OUT / "per_season.csv")
     view = p1[p1.model.isin(["baseline", "logit"])].reset_index().pivot(
         index="SEASON_START", columns="model", values=["winner_rank", "predicted"])
     winners = lab[lab.won].groupby("SEASON_START")["PLAYER_NAME"].agg(" / ".join)

@@ -1,0 +1,533 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.lab { font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.lab h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.lab h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.lab p { margin: 0 0 var(--cds-gap-sm); line-height: 1.5; }
+.lab-lede { color: var(--color-fg); max-width: 70ch; }
+.lab-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.lab b[data-draw] { font-variant-numeric: tabular-nums; }
+.lab-tabs, .lab-awards { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); margin: var(--cds-gap-md) 0; }
+.lab-tab, .lab-award { font: inherit; padding: var(--cds-pad-xs) var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+.lab-tab[aria-selected="true"], .lab-award[aria-pressed="true"] { background: var(--color-panel); border-color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+.lab-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); margin-bottom: var(--cds-gap-md); min-width: 0; }
+.lab-chart { position: relative; min-height: 240px; }
+.lab-chart svg { display: block; width: 100%; overflow: visible; }
+.lab-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.lab-chart .lab-label { fill: var(--color-fg); }
+.lab-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); max-width: 260px; line-height: 1.4; z-index: 2; }
+.lab-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0; }
+.lab-sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.lab-sw.hollow { background: transparent !important; border: 2px solid var(--cds-chart-muted); width: 6px; height: 6px; }
+.lab-scroll { overflow-x: auto; }
+.lab table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-body); }
+.lab th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: bottom; }
+.lab td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.lab td.num, .lab th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lab tr.lab-strong td { font-weight: var(--cds-font-weight-medium); }
+.lab-bar { display: inline-block; height: 8px; border-radius: 4px; margin-left: 6px; vertical-align: 0; }
+.lab-fact td:nth-child(2) { min-width: 220px; }
+.lab-fact td:nth-child(3), .lab-fact td:nth-child(4) { min-width: 180px; color: var(--color-fg-muted); }
+.lab-status-solid { color: var(--color-ok); }
+.lab-status-tentative { color: var(--color-warn); }
+.lab details { margin-top: var(--cds-gap-lg); }
+.lab summary { cursor: pointer; color: var(--color-fg-muted); }
+@media print {
+  .lab-tabs, .lab-awards { display: none; }
+  .lab-section { break-before: page; }
+  .lab-section:first-of-type { break-before: auto; }
+}
+</style>
+
+<div class="lab">
+  <h1 id="title">NBA analytics lab</h1>
+  <p class="lab-lede" id="takeaway">Leave one season out, the award models name the real winner in
+    <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MVP logit" class="dash-skeleton">—</b> of MVP seasons,
+    <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY logit" class="dash-skeleton">—</b> of Rookie of the Year seasons and
+    <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP logit" class="dash-skeleton">—</b> of Most Improved seasons.
+    The breakout model beats an age-only guess in
+    <b data-draw="cell" data-fmt="int" data-source="h1_metrics" data-field="seasons_beating_baseline_auc" data-where="model=logistic_v2" class="dash-skeleton">—</b> of 17 test seasons.</p>
+  <p class="lab-muted">Every model is tested on seasons it never saw: award models leave one season out at a time; the breakout model trains only on earlier seasons. Data: NBA.com player seasons since 1996-97 and Basketball-Reference award voting.</p>
+
+  <div class="lab-tabs" role="tablist" aria-label="Sections">
+    <button class="lab-tab" role="tab" data-tab="awards" aria-selected="true">Award models</button>
+    <button class="lab-tab" role="tab" data-tab="races" aria-selected="false">2026-27 races</button>
+    <button class="lab-tab" role="tab" data-tab="breakouts" aria-selected="false">Breakouts</button>
+    <button class="lab-tab" role="tab" data-tab="factoids" aria-selected="false">Factoids</button>
+  </div>
+
+  <!-- ============ AWARDS ============ -->
+  <section class="lab-section" id="awards" role="tabpanel">
+    <h2>Award models: do they beat the obvious pick?</h2>
+    <p class="lab-muted">Each model ranks every eligible player in a season. "Winner's rank" is where it put the player who actually won: 1 means it picked him.</p>
+    <div class="lab-awards" role="group" aria-label="Award">
+      <button class="lab-award" data-award-btn="MVP" aria-pressed="true">MVP</button>
+      <button class="lab-award" data-award-btn="ROY" aria-pressed="false">Rookie of the Year</button>
+      <button class="lab-award" data-award-btn="MIP" aria-pressed="false">Most Improved</button>
+    </div>
+
+    <div class="award-panel" data-award="MVP" id="award-mvp">
+      <p>The model names the MVP in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MVP logit" class="dash-skeleton">—</b> of seasons and has him in its top 3 in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top3" data-where="key=MVP logit" class="dash-skeleton">—</b>. Simply taking the best PIE gets <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MVP baseline_pie" class="dash-skeleton">—</b>. Season by season the model ranked the winner higher in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=MVP" class="dash-skeleton">—</b>, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=MVP" class="dash-skeleton">—</b> (sign test p = <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=MVP" class="dash-skeleton">—</b>). Its misses are the "narrative" MVPs: Nash, Iverson, Westbrook, Rose.</p>
+      <div class="lab-grid">
+        <div class="lab-card" id="mvp-table" data-embeddable>
+          <h2>How each method did</h2>
+          <div class="lab-scroll"><table data-source="award_summary" data-row-key="key" aria-label="MVP methods compared">
+            <thead><tr><th data-field="model">Method</th><th class="num" data-field="top1">Picks winner</th><th class="num" data-field="top3">Winner in top 3</th><th class="num" data-field="mean_rank">Mean rank</th><th class="num" data-field="worst_rank">Worst rank</th></tr></thead>
+            <tbody data-draw="sumtable"></tbody>
+          </table></div>
+        </div>
+        <div class="lab-card" id="mvp-coefs" data-embeddable>
+          <h2>What voters reward</h2>
+          <p class="lab-muted">Logistic weights on standardized features: right of zero raises a player's odds.</p>
+          <div class="lab-chart" data-draw="coefchart" data-source="award_coefs"></div>
+        </div>
+      </div>
+      <div class="lab-card" id="mvp-ranks" data-embeddable>
+        <h2>Where each season's MVP ranked</h2>
+        <div class="lab-legend"><span><span class="lab-sw" data-sw="0"></span>Logistic model</span><span><span class="lab-sw hollow"></span>Simple rule: best PIE</span><span>Ranks past 12 are drawn at 12.</span></div>
+        <div class="lab-chart" data-draw="rankchart" data-source="award_seasons"></div>
+      </div>
+    </div>
+
+    <div class="award-panel" data-award="ROY" id="award-roy" hidden>
+      <p>The model names the Rookie of the Year in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY logit" class="dash-skeleton">—</b> of seasons; the top-scoring rookie with 50+ games already wins <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY baseline" class="dash-skeleton">—</b>. Season by season the model ranked the winner higher in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=ROY" class="dash-skeleton">—</b>, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=ROY" class="dash-skeleton">—</b> (p = <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=ROY" class="dash-skeleton">—</b>): the most predictable award, but the obvious pick is hard to beat.</p>
+      <div class="lab-grid">
+        <div class="lab-card" id="roy-table" data-embeddable>
+          <h2>How each method did</h2>
+          <div class="lab-scroll"><table data-source="award_summary" data-row-key="key" aria-label="ROY methods compared">
+            <thead><tr><th data-field="model">Method</th><th class="num" data-field="top1">Picks winner</th><th class="num" data-field="top3">Winner in top 3</th><th class="num" data-field="mean_rank">Mean rank</th><th class="num" data-field="worst_rank">Worst rank</th></tr></thead>
+            <tbody data-draw="sumtable"></tbody>
+          </table></div>
+        </div>
+        <div class="lab-card" id="roy-coefs" data-embeddable>
+          <h2>What voters reward</h2>
+          <p class="lab-muted">Logistic weights on features compared within each rookie class.</p>
+          <div class="lab-chart" data-draw="coefchart" data-source="award_coefs"></div>
+        </div>
+      </div>
+      <div class="lab-card" id="roy-ranks" data-embeddable>
+        <h2>Where each season's Rookie of the Year ranked</h2>
+        <div class="lab-legend"><span><span class="lab-sw" data-sw="0"></span>Logistic model</span><span><span class="lab-sw hollow"></span>Simple rule: top-scoring rookie, 50+ games</span></div>
+        <div class="lab-chart" data-draw="rankchart" data-source="award_seasons"></div>
+      </div>
+    </div>
+
+    <div class="award-panel" data-award="MIP" id="award-mip" hidden>
+      <p>Most Improved is the hard one: the biggest jump in points per game wins only <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP baseline" class="dash-skeleton">—</b> of the time. The model names the winner in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP logit" class="dash-skeleton">—</b> and ranked him higher than the rule in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=MIP" class="dash-skeleton">—</b> seasons, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=MIP" class="dash-skeleton">—</b> (p = <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=MIP" class="dash-skeleton">—</b>). Voters reward scoring gains that don't come from just playing more.</p>
+      <div class="lab-grid">
+        <div class="lab-card" id="mip-table" data-embeddable>
+          <h2>How each method did</h2>
+          <div class="lab-scroll"><table data-source="award_summary" data-row-key="key" aria-label="MIP methods compared">
+            <thead><tr><th data-field="model">Method</th><th class="num" data-field="top1">Picks winner</th><th class="num" data-field="top3">Winner in top 3</th><th class="num" data-field="mean_rank">Mean rank</th><th class="num" data-field="worst_rank">Worst rank</th></tr></thead>
+            <tbody data-draw="sumtable"></tbody>
+          </table></div>
+        </div>
+        <div class="lab-card" id="mip-coefs" data-embeddable>
+          <h2>What voters reward</h2>
+          <p class="lab-muted">Logistic weights on season-to-season changes; the two breakout labels are yes/no.</p>
+          <div class="lab-chart" data-draw="coefchart" data-source="award_coefs"></div>
+        </div>
+      </div>
+      <div class="lab-card" id="mip-ranks" data-embeddable>
+        <h2>Where each season's Most Improved winner ranked</h2>
+        <div class="lab-legend"><span><span class="lab-sw" data-sw="0"></span>Logistic model</span><span><span class="lab-sw hollow"></span>Simple rule: biggest points-per-game jump</span><span>Ranks past 12 are drawn at 12.</span></div>
+        <div class="lab-chart" data-draw="rankchart" data-source="award_seasons"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RACES ============ -->
+  <section class="lab-section" id="races" role="tabpanel" hidden>
+    <h2>2026-27 races, if the season ended today</h2>
+    <p class="lab-muted">Win chances from each model, trained on every past season, applied to this season's stats about 24 games in. A quarter-season regresses, so the leaders' chances are too confident.</p>
+    <div class="lab-grid">
+      <div class="lab-card" id="race-mvp" data-award="MVP" data-embeddable>
+        <h2>MVP</h2>
+        <div class="lab-scroll"><table data-source="races" data-row-key="key" aria-label="MVP race">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="win_chance">Win chance</th></tr></thead>
+          <tbody data-draw="racetable"></tbody>
+        </table></div>
+      </div>
+      <div class="lab-card" id="race-roy" data-award="ROY" data-embeddable>
+        <h2>Rookie of the Year</h2>
+        <div class="lab-scroll"><table data-source="races" data-row-key="key" aria-label="ROY race">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="win_chance">Win chance</th></tr></thead>
+          <tbody data-draw="racetable"></tbody>
+        </table></div>
+      </div>
+      <div class="lab-card" id="race-mip" data-award="MIP" data-embeddable>
+        <h2>Most Improved</h2>
+        <div class="lab-scroll"><table data-source="races" data-row-key="key" aria-label="MIP race">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="win_chance">Win chance</th></tr></thead>
+          <tbody data-draw="racetable"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BREAKOUTS ============ -->
+  <section class="lab-section" id="breakouts" role="tabpanel" hidden>
+    <h2>Breakouts</h2>
+    <p>The breakout model ranks a real breakout above a non-breakout <b data-draw="cell" data-fmt="pct" data-source="h1_metrics" data-field="auc_pooled" data-where="model=logistic_v2" class="dash-skeleton">—</b> of the time, against <b data-draw="cell" data-fmt="pct" data-source="h1_metrics" data-field="auc_pooled" data-where="model=age_baseline" class="dash-skeleton">—</b> for age alone. Of its top 20 picks each season, <b data-draw="cell" data-fmt="pct" data-source="h1_metrics" data-field="precision_at_20" data-where="model=logistic_v2" class="dash-skeleton">—</b> broke out. (This model uses the Production definition; you track New career high and Skill.)</p>
+    <div class="lab-grid">
+      <div class="lab-card" id="defs-table" data-embeddable>
+        <h2>Four definitions of a breakout</h2>
+        <p class="lab-muted">Share of player-seasons flagged, 1996-97 to 2024-25; "minutes-driven" means most of the gain came from more minutes; "sticks" means the gain held the next season.</p>
+        <div class="lab-scroll"><table data-source="breakout_defs" data-row-key="definition" aria-label="Breakout definitions">
+          <thead><tr><th data-field="label">Definition</th><th class="num" data-field="rate">Flagged</th><th class="num" data-field="minutes_driven">Minutes-driven</th><th class="num" data-field="sticky">Sticks</th></tr></thead>
+          <tbody data-draw="defstable"></tbody>
+        </table></div>
+      </div>
+      <div class="lab-card" id="age-chart" data-embeddable>
+        <h2>Breakout rate by age</h2>
+        <div class="lab-legend"><span><span class="lab-sw" data-sw="0"></span>Production</span><span><span class="lab-sw" data-sw="1"></span>New career high</span><span><span class="lab-sw" data-sw="2"></span>Skill</span><span><span class="lab-sw" data-sw="3"></span>Impact</span></div>
+        <div class="lab-chart" data-draw="agechart" data-source="breakout_age"></div>
+      </div>
+    </div>
+    <div class="lab-card" id="auc-chart" data-embeddable>
+      <h2>Breakout model vs age alone, each test season</h2>
+      <p class="lab-muted">AUC: how often a real breakout is ranked above a non-breakout (0.5 is a coin flip).</p>
+      <div class="lab-legend"><span><span class="lab-sw" data-sw="0"></span>Logistic, stats + team minutes</span><span><span class="lab-sw hollow"></span>Age only</span></div>
+      <div class="lab-chart" data-draw="aucchart" data-source="h1_seasons"></div>
+    </div>
+    <div class="lab-card" id="watchlist" data-embeddable>
+      <h2>2026-27 breakout watch list</h2>
+      <p class="lab-muted">Chance of a production breakout this season, from last season's stats and minutes opened up on the player's team. The top chances are overconfident. "On pace" compares the first ~20 games with the breakout bar.</p>
+      <div class="lab-scroll"><table data-source="watchlist" data-row-key="rank" aria-label="Breakout watch list">
+        <thead><tr><th class="num" data-field="rank">#</th><th data-field="player_name">Player</th><th data-field="team_abbreviation">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="p_blend">Chance</th><th class="num" data-field="mpg_now">Min now</th><th class="num" data-field="fpg_now">Fantasy pts now</th><th data-field="on_pace">On pace</th></tr></thead>
+        <tbody data-draw="watchtable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ============ FACTOIDS ============ -->
+  <section class="lab-section" id="factoids" role="tabpanel" hidden>
+    <h2>Factoids log</h2>
+    <p class="lab-muted">Findings worth telling, newest first. "Solid" held up under a check; "tentative" needs a second look.</p>
+    <div class="lab-card" id="factoid-table">
+      <div class="lab-scroll"><table class="lab-fact" data-source="factoids" data-row-key="num" aria-label="Factoids">
+        <thead><tr><th class="num" data-field="num">#</th><th data-field="claim">Claim</th><th data-field="number">The number</th><th data-field="caveat">Caveat</th><th data-field="status">Status</th></tr></thead>
+        <tbody data-draw="facttable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <details id="notes">
+    <summary>How the models are tested</summary>
+    <p class="lab-muted">Award models are logistic regressions on stats compared within each season. "Leave one season out" trains on every other season and ranks the held-out one, for each season in turn. The simple rule is the pick a sharp fan would make. The sign test asks how likely the split of better and worse seasons would be by chance; ties are dropped. The breakout model is trained only on seasons before each test season (a rolling backtest). Write-ups: references/roy_model.md, mip_model.md, mvp_model.md and h1_breakout_backtest.md in the repo.</p>
+  </details>
+</div>
+
+<script>
+(function () {
+  const pct = d3.format('.0%');
+  const FMT = {
+    pct: (v) => pct(v), int: (v) => d3.format('d')(v), rank: (v) => d3.format('.1f')(v),
+    p: (v) => (v < 0.001 ? '<0.001' : d3.format('.3f')(v)), auc: (v) => d3.format('.3f')(v),
+  };
+  function where(w) {
+    const o = {};
+    (w || '').split('&').forEach((part) => {
+      const i = part.indexOf('=');
+      if (i > 0) o[decodeURIComponent(part.slice(0, i))] = decodeURIComponent(part.slice(i + 1));
+    });
+    return o;
+  }
+  function unskeleton(el, d) { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); }
+  function awardOf(el) { const p = el.closest('[data-award]'); return p ? p.dataset.award : null; }
+  function failed(el, d, text) {
+    el.textContent = d.status === 'error' ? (text || 'This part could not load.') : '';
+  }
+  function tip(el) {
+    const t = document.createElement('div');
+    t.className = 'lab-tip'; t.hidden = true; el.appendChild(t);
+    return {
+      show(ev, lines) {
+        t.replaceChildren(...lines.map((s, i) => { const d = document.createElement('div'); d.textContent = s; if (i === 0) d.style.fontWeight = '500'; return d; }));
+        t.hidden = false;
+        const box = el.getBoundingClientRect();
+        let x = ev.clientX - box.left + 12, y = ev.clientY - box.top + 12;
+        if (x + t.offsetWidth > box.width) x = Math.max(0, ev.clientX - box.left - t.offsetWidth - 12);
+        t.style.left = x + 'px'; t.style.top = y + 'px';
+      },
+      hide() { t.hidden = true; },
+    };
+  }
+  function td(text, cls) { const c = document.createElement('td'); c.textContent = text; if (cls) c.className = cls; return c; }
+  window.lab = { FMT, where, unskeleton, awardOf, failed, tip, td };
+
+  dash.calc('head_to_head', {
+    inputs: ['award_seasons'],
+    title: 'Model vs simple rule, season by season',
+    description: "Seasons where the model ranked the real winner higher (better) or lower (worse) than the simple rule, with an exact two-sided sign test (ties dropped).",
+    fn: (seasons) => {
+      const comb = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = c * (n - k + i) / i; return c; };
+      return ['ROY', 'MIP', 'MVP'].map((award) => {
+        const s = seasons.filter((r) => r.award === award);
+        const better = s.filter((r) => r.model_rank < r.rule_rank).length;
+        const worse = s.filter((r) => r.model_rank > r.rule_rank).length;
+        const n = better + worse, k = Math.min(better, worse);
+        let p = 1;
+        if (n) { let t = 0; for (let i = 0; i <= k; i++) t += comb(n, i); p = Math.min(1, 2 * t / 2 ** n); }
+        return { award, better, worse, tied: s.length - n, p };
+      });
+    },
+  });
+
+  // Tabs and award switch: only set hidden / aria attributes outside drawings.
+  function openTab(id) {
+    document.querySelectorAll('.lab-section').forEach((s) => { s.hidden = s.id !== id; });
+    document.querySelectorAll('.lab-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+  }
+  document.querySelectorAll('.lab-tab').forEach((b) => b.addEventListener('click', () => { openTab(b.dataset.tab); dash.setLink(b.dataset.tab); }));
+  function openAward(code) {
+    document.querySelectorAll('.award-panel').forEach((p) => { p.hidden = p.dataset.award !== code; });
+    document.querySelectorAll('.lab-award').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.awardBtn === code)));
+  }
+  document.querySelectorAll('.lab-award').forEach((b) => b.addEventListener('click', () => openAward(b.dataset.awardBtn)));
+  const h = (location.hash || '').slice(1);
+  if (['awards', 'races', 'breakouts', 'factoids'].includes(h)) openTab(h);
+  document.querySelectorAll('.lab-sw[data-sw]').forEach((s) => { s.style.background = dash.colors[+s.dataset.sw]; });
+
+  let printState = null;
+  window.addEventListener('beforeprint', () => {
+    if (printState) return;
+    printState = [...document.querySelectorAll('.lab-section, .award-panel')].map((e) => [e, e.hidden]);
+    printState.forEach(([e]) => { e.hidden = false; });
+  });
+  window.addEventListener('afterprint', () => {
+    if (!printState) return;
+    printState.forEach(([e, was]) => { e.hidden = was; });
+    printState = null;
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const { FMT, where, unskeleton, awardOf, failed, td } = window.lab;
+
+  dash.draw('cell', (el) => {
+    const d = dash.data(el.dataset.source);
+    unskeleton(el, d);
+    if (d.status !== 'ok' || !Array.isArray(d.data)) { el.textContent = '—'; return; }
+    const w = where(el.dataset.where);
+    const r = d.data.find((row) => Object.entries(w).every(([k, v]) => String(row[k]) === v));
+    const v = r ? r[el.dataset.field] : null;
+    el.textContent = v == null ? '—' : (FMT[el.dataset.fmt] || String)(v);
+  });
+
+  dash.draw('sumtable', (tb) => {
+    const d = dash.data('award_summary');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    const award = awardOf(tb);
+    const rows = d.data.filter((r) => r.award === award)
+      .sort((a, b) => (b.model_key.startsWith('baseline') - a.model_key.startsWith('baseline')) || (b.model_key === 'logit') - (a.model_key === 'logit'));
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.key;
+      if (r.model_key === 'logit') tr.className = 'lab-strong';
+      tr.append(td(r.model), td(FMT.pct(r.top1), 'num'), td(FMT.pct(r.top3), 'num'), td(FMT.rank(r.mean_rank), 'num'), td(FMT.int(r.worst_rank), 'num'));
+      return tr;
+    }));
+  });
+
+  dash.draw('racetable', (tb) => {
+    const d = dash.data('races');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    const award = awardOf(tb);
+    const rows = d.data.filter((r) => r.award === award).sort((a, b) => a.rank - b.rank);
+    const max = d3.max(rows, (r) => r.win_chance) || 1;
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.key;
+      const who = document.createElement('td');
+      const name = document.createElement('div'); name.textContent = r.player;
+      const line = document.createElement('div'); line.className = 'lab-muted'; line.textContent = r.line;
+      who.append(name, line);
+      const ch = td(FMT.pct(r.win_chance), 'num');
+      const bar = document.createElement('span'); bar.className = 'lab-bar';
+      bar.style.width = Math.max(2, 70 * r.win_chance / max) + 'px'; bar.style.background = dash.colors[0];
+      ch.append(bar);
+      tr.append(td(String(r.rank), 'num'), who, ch);
+      return tr;
+    }));
+  });
+
+  dash.draw('defstable', (tb) => {
+    const d = dash.data('breakout_defs');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    tb.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.definition;
+      if (r.definition === 'new_high' || r.definition === 'skill') tr.className = 'lab-strong';
+      tr.append(td(r.label + (r.definition === 'new_high' || r.definition === 'skill' ? ' (tracked)' : '')), td(FMT.pct(r.rate), 'num'), td(FMT.pct(r.minutes_driven), 'num'), td(FMT.pct(r.sticky), 'num'));
+      return tr;
+    }));
+  });
+
+  dash.draw('watchtable', (tb) => {
+    const d = dash.data('watchlist');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    tb.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = String(r.rank);
+      tr.append(td(String(r.rank), 'num'), td(r.player_name), td(r.team_abbreviation), td(FMT.int(r.age), 'num'),
+        td(FMT.pct(r.p_blend), 'num'), td(d3.format('.1f')(r.mpg_now), 'num'), td(d3.format('.1f')(r.fpg_now), 'num'), td(r.on_pace));
+      return tr;
+    }));
+  });
+
+  dash.draw('facttable', (tb) => {
+    const d = dash.data('factoids');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    const rows = [...d.data].sort((a, b) => b.num - a.num);
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = String(r.num);
+      tr.append(td(String(r.num), 'num'), td(r.claim), td(r.number), td(r.caveat), td(r.status, 'lab-status-' + r.status));
+      return tr;
+    }));
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const { FMT, awardOf, failed, tip } = window.lab;
+  const NS = 'http://www.w3.org/2000/svg';
+  function svgOf(el, W, H, label) {
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', label);
+    return svg;
+  }
+  function measure(svg, texts) {
+    const t = svg.append('text').attr('class', 'lab-label');
+    let m = 0;
+    texts.forEach((s) => { t.text(s); m = Math.max(m, t.node().getComputedTextLength()); });
+    t.remove();
+    return m;
+  }
+  function styleAxis(g) { g.selectAll('path,line').style('stroke', 'var(--cds-chart-axis)'); }
+
+  // Winner's rank each season: model vs simple rule.
+  dash.draw('rankchart', (el) => {
+    const d = dash.data('award_seasons');
+    el.replaceChildren();
+    if (d.status !== 'ok') { failed(el, d, 'The season-by-season ranks could not load.'); return; }
+    const award = awardOf(el);
+    const rows = d.data.filter((r) => r.award === award).sort((a, b) => a.season_start - b.season_start);
+    const CAP = 12;
+    const W = Math.max(300, el.clientWidth), H = 250, m = { t: 10, r: 10, b: 30, l: 34 };
+    const svg = svgOf(el, W, H, `Rank the ${award} model and the simple rule gave each season's winner`);
+    const x = d3.scalePoint(rows.map((r) => r.season), [m.l, W - m.r]).padding(0.5);
+    const y = d3.scaleLinear([1, CAP], [m.t, H - m.b]);
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((W - m.l) / 70)));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickValues(rows.map((r) => r.season).filter((_, i) => i % every === 0)).tickSizeOuter(0)).call(styleAxis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).tickValues([1, 3, 6, 9, 12]).tickFormat((v) => (v === CAP ? '12+' : v))).call(styleAxis);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(1)).attr('y2', y(1)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(3.5)).attr('y2', y(3.5)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    svg.append('text').attr('x', W - m.r).attr('y', y(3.5) - 4).attr('text-anchor', 'end').text('top 3');
+    const cy = (v) => y(Math.min(CAP, v));
+    const off = Math.min(4, x.step() / 5);
+    svg.append('g').selectAll('circle').data(rows).join('circle')
+      .attr('cx', (r) => x(r.season) + off).attr('cy', (r) => cy(r.rule_rank)).attr('r', 4)
+      .style('fill', 'none').style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 1.5);
+    svg.append('g').selectAll('circle').data(rows).join('circle')
+      .attr('cx', (r) => x(r.season) - off).attr('cy', (r) => cy(r.model_rank)).attr('r', 4)
+      .style('fill', dash.colors[0]);
+    const t = tip(el);
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => x(r.season) - x.step() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+      .style('fill', 'transparent')
+      .on('pointermove', (ev, r) => t.show(ev, [`${r.season}: ${r.winner}`, `Model ranked him ${FMT.int(r.model_rank)}, the rule ${FMT.int(r.rule_rank)}`, `Model's pick: ${r.model_pick}`]))
+      .on('pointerleave', () => t.hide());
+  });
+
+  // Logistic coefficients, horizontal diverging bars.
+  dash.draw('coefchart', (el) => {
+    const d = dash.data('award_coefs');
+    el.replaceChildren();
+    if (d.status !== 'ok') { failed(el, d, 'The model weights could not load.'); return; }
+    const award = awardOf(el);
+    const rows = d.data.filter((r) => r.award === award).sort((a, b) => b.coef - a.coef);
+    const W = Math.max(280, el.clientWidth), bh = 24, m = { t: 6, r: 34, b: 22, l: 0 };
+    const H = m.t + m.b + rows.length * bh;
+    const svg = svgOf(el, W, H, `Weights of the ${award} model's strongest features`);
+    m.l = Math.min(W * 0.55, measure(svg, rows.map((r) => r.feature)) + 10);
+    const ext = d3.max(rows, (r) => Math.abs(r.coef)) || 1;
+    const x = d3.scaleLinear([-ext, ext], [m.l, W - m.r]).nice();
+    const y = d3.scaleBand(rows.map((r) => r.feature), [m.t, H - m.b]).padding(0.25);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4)).call(styleAxis);
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)');
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => Math.min(x(0), x(r.coef))).attr('width', (r) => Math.abs(x(r.coef) - x(0)))
+      .attr('y', (r) => y(r.feature)).attr('height', y.bandwidth()).attr('rx', 2)
+      .style('fill', (r) => (r.coef >= 0 ? dash.colors[0] : 'var(--cds-chart-muted)'));
+    svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'lab-label')
+      .attr('x', m.l - 8).attr('y', (r) => y(r.feature) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+      .text((r) => r.feature);
+    svg.append('g').selectAll('text').data(rows).join('text')
+      .attr('x', (r) => (r.coef >= 0 ? x(r.coef) + 4 : x(r.coef) - 4)).attr('text-anchor', (r) => (r.coef >= 0 ? 'start' : 'end'))
+      .attr('y', (r) => y(r.feature) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => d3.format('+.2f')(r.coef));
+  });
+
+  // Breakout rate by age, one line per definition.
+  dash.draw('agechart', (el) => {
+    const d = dash.data('breakout_age');
+    el.replaceChildren();
+    if (d.status !== 'ok') { failed(el, d, 'The rates by age could not load.'); return; }
+    const defs = ['production', 'new_high', 'skill', 'impact'];
+    const ages = [...new Set(d.data.map((r) => r.age))];
+    const W = Math.max(280, el.clientWidth), H = 230, m = { t: 10, r: 12, b: 28, l: 40 };
+    const svg = svgOf(el, W, H, 'Breakout rate by age for four definitions');
+    const x = d3.scalePoint(ages, [m.l, W - m.r]).padding(0.3);
+    const y = d3.scaleLinear([0, d3.max(d.data, (r) => r.rate) || 0.1], [H - m.b, m.t]).nice();
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0)).call(styleAxis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%'))).call(styleAxis);
+    defs.forEach((def, i) => {
+      const s = ages.map((a) => d.data.find((r) => r.age === a && r.definition === def)).filter(Boolean);
+      svg.append('path').datum(s).attr('d', d3.line().x((r) => x(r.age)).y((r) => y(r.rate)))
+        .style('fill', 'none').style('stroke', dash.colors[i]).style('stroke-width', 2);
+      svg.append('g').selectAll('circle').data(s).join('circle').attr('cx', (r) => x(r.age)).attr('cy', (r) => y(r.rate)).attr('r', 3).style('fill', dash.colors[i]);
+    });
+    const t = tip(el);
+    svg.append('g').selectAll('rect').data(ages).join('rect')
+      .attr('x', (a) => x(a) - x.step() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
+      .on('pointermove', (ev, a) => t.show(ev, [`Age ${a}`, ...defs.map((def) => { const r = d.data.find((q) => q.age === a && q.definition === def); return r ? `${r.label}: ${FMT.pct(r.rate)}` : ''; })]))
+      .on('pointerleave', () => t.hide());
+  });
+
+  // Breakout model AUC by test season.
+  dash.draw('aucchart', (el) => {
+    const d = dash.data('h1_seasons');
+    el.replaceChildren();
+    if (d.status !== 'ok') { failed(el, d, 'The season AUCs could not load.'); return; }
+    const rows = [...d.data].sort((a, b) => a.SEASON_START - b.SEASON_START);
+    const W = Math.max(300, el.clientWidth), H = 230, m = { t: 10, r: 12, b: 30, l: 40 };
+    const svg = svgOf(el, W, H, 'AUC of the breakout model and the age-only baseline in each test season');
+    const x = d3.scalePoint(rows.map((r) => r.season), [m.l, W - m.r]).padding(0.5);
+    const lo = d3.min(rows, (r) => Math.min(r.age_baseline, r.logistic_v2)), hi = d3.max(rows, (r) => Math.max(r.age_baseline, r.logistic_v2));
+    const y = d3.scaleLinear([lo - 0.02, hi + 0.02], [H - m.b, m.t]).nice();
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((W - m.l) / 70)));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`)
+      .call(d3.axisBottom(x).tickValues(rows.map((r) => r.season).filter((_, i) => i % every === 0)).tickSizeOuter(0)).call(styleAxis);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.2f'))).call(styleAxis);
+    [['age_baseline', 'var(--cds-chart-muted)'], ['logistic_v2', dash.colors[0]]].forEach(([k, c]) => {
+      svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.season)).y((r) => y(r[k])))
+        .style('fill', 'none').style('stroke', c).style('stroke-width', 2);
+      svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.season)).attr('cy', (r) => y(r[k])).attr('r', 3)
+        .style('fill', k === 'age_baseline' ? 'var(--color-panel)' : c).style('stroke', c).style('stroke-width', 1.5);
+    });
+    const t = tip(el);
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', (r) => x(r.season) - x.step() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
+      .on('pointermove', (ev, r) => t.show(ev, [r.season, `Model ${FMT.auc(r.logistic_v2)}`, `Age only ${FMT.auc(r.age_baseline)}`]))
+      .on('pointerleave', () => t.hide());
+  });
+})();
+</script>

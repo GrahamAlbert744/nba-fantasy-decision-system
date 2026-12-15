@@ -28,7 +28,7 @@
   Breakout definition settled (2026-12-13): track **New career high** and **Skill**
   ([references/breakout_definition_workshop.md](references/breakout_definition_workshop.md)).
   Award voting 1996-97 to 2025-26 is pulled; New career high flags 21 of 26 eligible MIP
-  winners. Rookie of the Year model built (`references/roy_model.md`): 83 % of winners picked, vs 72 % for the top-scoring rookie. MIP model built (`references/mip_model.md`): 41 % of winners picked vs 21 % for the biggest points jump. MVP model built (`references/mvp_model.md`): 70 % of winners picked, top-3 in 90 %, vs 67 % for the best PIE. Next: DPOY.
+  winners. Rookie of the Year model built (`references/roy_model.md`): 83 % of winners picked, vs 72 % for the top-scoring rookie. MIP model built (`references/mip_model.md`): 41 % of winners picked vs 21 % for the biggest points jump. MVP model built (`references/mvp_model.md`): 70 % of winners picked, top-3 in 90 %, vs 67 % for the best PIE. All results are on a private dashboard (link in CLAUDE.md). Next: DPOY.
   The 2026-27 league format (points or 9-category) is still unconfirmed.
 - **Tools this teaches:** the connector registry, saved scripts against unofficial APIs,
   subagents that read transcripts, the data / dataviz skills, an Artifact dashboard,
