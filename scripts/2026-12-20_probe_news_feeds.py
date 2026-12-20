@@ -49,14 +49,35 @@ def probe(name: str, url: str) -> None:
     print(f"  authors: {dict(authors.most_common(8))}")
 
 
+JSON_NEWS = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news"
+
+
+def probe_json(limit: int) -> None:
+    """ESPN's JSON news endpoint: how many articles, how far back, and whether bylines exist."""
+    r = requests.get(JSON_NEWS, params={"limit": limit}, headers={"User-Agent": UA}, timeout=30)
+    print(f"ESPN JSON news (limit={limit}): HTTP {r.status_code}, {len(r.content) // 1024} KB")
+    if r.status_code != 200:
+        return
+    arts = r.json().get("articles", [])
+    dates = sorted(a.get("published", "") for a in arts)
+    bylines = Counter((a.get("byline") or "(none)") for a in arts)
+    types = Counter(a.get("type", "?") for a in arts)
+    print(f"  {len(arts)} articles, {dates[0] if dates else '-'} to {dates[-1] if dates else '-'}")
+    print(f"  types: {dict(types)}; keys: {sorted(arts[0].keys()) if arts else []}")
+    print(f"  bylines: {dict(bylines.most_common(10))}")
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.parse_args()
+    ap.add_argument("--json-limit", type=int, default=100)
+    args = ap.parse_args()
     for i, (name, url) in enumerate(FEEDS.items()):
         if i:
             time.sleep(1.0)
         probe(name, url)
+    time.sleep(1.0)
+    probe_json(args.json_limit)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ Design  : reads only derived outputs (never raw NBA.com or Basketball-Reference 
           writes one {rows, meta} JSON per dataset; meta carries this script's own text so
           every number on the page can be traced to code. No NaN in the output.
 Inputs  : data/outputs/{h1,roy,mip,mvp,dpoy,breakout_defs,eras_v2}/*.csv,
+          data/processed/news_items.parquet (weekly ESPN newsletter, added 2026-12-20),
           data/processed/award_votes.parquet (winner names only), references/factoids.md
 Outputs : data/outputs/dashboard/<dataset>.json (git-ignored)
 Run     : .venv/Scripts/python scripts/2026-12-14_export_lab_dashboard.py
@@ -213,6 +214,27 @@ def era_tables() -> dict[str, pd.DataFrame]:
             "era_today": t, "era_weights": weights.sort_values("weight", ascending=False)}
 
 
+def news_tables() -> dict[str, pd.DataFrame]:
+    """Last 7 days of the ESPN news archive (scripts/2026-12-20_pull_espn_news.py)."""
+    path = ROOT / "data" / "processed" / "news_items.parquet"
+    if not path.exists():
+        return {}
+    d = pd.read_parquet(path)
+    ts = pd.to_datetime(d.published, utc=True)
+    d = d[ts > ts.max() - pd.Timedelta(days=7)].copy()
+    d["writers"] = d.writers.map(lambda w: ", ".join(w) or "ESPN (no byline)")
+    d["players"] = d.players.map(lambda p: ", ".join(p[:4]))
+    d["date"] = pd.to_datetime(d.published, utc=True).dt.strftime("%b %d")
+    d["tracked"] = d.tracked.map({True: "yes", False: "no"})
+    items = d[["url", "published", "date", "headline", "blurb", "writers", "kind", "players",
+               "tracked"]].sort_values("published", ascending=False)
+    w = pd.read_parquet(path).writers.explode().dropna()
+    w = w[w.index.isin(d.index)].value_counts().rename_axis("writer").reset_index(name="stories")
+    span = pd.DataFrame([{"key": "window", "first": d.published.min(), "last": d.published.max(),
+                          "stories": len(d), "tracked": int((d.tracked == "yes").sum())}])
+    return {"news_items": items, "news_writers": w, "news_span": span}
+
+
 def factoids() -> pd.DataFrame:
     rows = []
     for line in (ROOT / "references" / "factoids.md").read_text(encoding="utf-8").splitlines():
@@ -231,7 +253,8 @@ def main() -> None:
     args = ap.parse_args()
     args.dest.mkdir(parents=True, exist_ok=True)
     code = Path(__file__).read_text(encoding="utf-8")
-    tables = {**award_tables(), **breakout_tables(), **era_tables(), "factoids": factoids()}
+    tables = {**award_tables(), **breakout_tables(), **era_tables(), **news_tables(),
+              "factoids": factoids()}
     now = datetime.now(UTC).isoformat(timespec="seconds")
     for name, df in tables.items():
         meta = [{"label": Path(__file__).name, "value": code, "type": "code", "lang": "python"},

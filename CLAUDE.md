@@ -56,7 +56,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Aim 2 v2 (2026-12-20):** fixes written into the method doc before running (`scripts/2026-12-20_compare_era_fixes.py` → `data/outputs/eras_v2/`): cap z at 3, re-standardise each season's composite, MVP-vote ridge weights fitted before 1996-97 only. Re-standardising passes the era-bias check (the v1 tilt came from stats becoming correlated). **Headline score = Full, vote-weighted** (1977-78+; held-out 16 better / 1 worse vs equal weights); **Core, capped + re-standardised** covers all seasons. Jokić top 2 on both; Wembanyama best ever through 22. 98 tests pass.
 
-**Lab dashboard (2026-12-14):** private Artifact https://claude.ai/artifact/XQgbB69bCNxDvqABzGnAdT (award models, 2026-27 races, breakouts, stars across eras (added 2026-12-20, from `data/outputs/eras_v2/`), factoids). Refresh: rerun the backtests and `2026-12-20_compare_era_fixes.py`, then `scripts/2026-12-14_export_lab_dashboard.py` → `data/outputs/dashboard/*.json`, and re-upload those files to the dashboard. Page source: `references/lab_dashboard_page.html` (syntax-check with `scripts/2026-12-14_check_dashboard_js.py`).
+**Lab dashboard (2026-12-14):** private Artifact https://claude.ai/artifact/XQgbB69bCNxDvqABzGnAdT (award models, 2026-27 races, breakouts, stars across eras (added 2026-12-20, from `data/outputs/eras_v2/`), newsletter, factoids). Refresh: rerun the backtests and `2026-12-20_compare_era_fixes.py`, then `scripts/2026-12-14_export_lab_dashboard.py` → `data/outputs/dashboard/*.json`, and re-upload those files to the dashboard. Page source: `references/lab_dashboard_page.html` (syntax-check with `scripts/2026-12-14_check_dashboard_js.py`).
+
+**Weekly newsletter (2026-12-20, by hand):** `scripts/2026-12-20_pull_espn_news.py` pulls ESPN's NBA RSS + JSON news (2 requests) into `data/processed/news_items.parquet` (headline, writers, link, blurb; never article text), tags kind and players via `news.py`; writers and keyword rules in `references/newsletter.yml`. ESPN's feeds hold only 1-2 days, so a weekly pull covers that window, not the week. NBA.com has no public feed; Woj retired from ESPN in 2024 (Shams holds his role). Then rerun the export and upload the `news_*` files.
 
 ## Commands
 
@@ -80,6 +82,7 @@ The environment is the repo's `.venv` (Python 3.14, `requirements.txt`; created 
 .venv\Scripts\python scripts\2026-12-19_pull_star_ages.py                    # cached; ages of pre-1996 stars
 .venv\Scripts\python scripts\2026-12-19_compare_eras.py                      # Aim 2 v1 scores, checks, today's stars -> data/outputs/eras/
 .venv\Scripts\python scripts\2026-12-20_compare_era_fixes.py                 # Aim 2 v2: cap, re-standardise, vote weights -> data/outputs/eras_v2/
+.venv\Scripts\python scripts\2026-12-20_pull_espn_news.py                    # weekly, by hand: ESPN news -> news_items.parquet
 pytest tests/test_waiver.py -k <name>    # single test
 python scripts/run_waiver_analysis.py --run-mode sample --punt-strategy balanced
 python scripts/rank_points_draft_board.py --run-mode sample   # points league; live mode refuses MOCK data

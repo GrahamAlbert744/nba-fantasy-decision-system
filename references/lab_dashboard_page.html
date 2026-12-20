@@ -57,6 +57,7 @@
     <button class="lab-tab" role="tab" data-tab="races" aria-selected="false">2026-27 races</button>
     <button class="lab-tab" role="tab" data-tab="breakouts" aria-selected="false">Breakouts</button>
     <button class="lab-tab" role="tab" data-tab="eras" aria-selected="false">Stars across eras</button>
+    <button class="lab-tab" role="tab" data-tab="newsletter" aria-selected="false">Newsletter</button>
     <button class="lab-tab" role="tab" data-tab="factoids" aria-selected="false">Factoids</button>
   </div>
 
@@ -291,6 +292,27 @@
     </div>
   </section>
 
+  <!-- ============ NEWSLETTER ============ -->
+  <section class="lab-section" id="newsletter" role="tabpanel" hidden>
+    <h2>This week from ESPN's NBA writers</h2>
+    <p>Reporting and commentary from ESPN's NBA news feeds, collected by hand once a week: <b data-draw="cell" data-fmt="int" data-source="news_span" data-field="stories" data-where="key=window" class="dash-skeleton">—</b> stories from <b data-draw="cell" data-fmt="day" data-source="news_span" data-field="first" data-where="key=window" class="dash-skeleton">—</b> to <b data-draw="cell" data-fmt="day" data-source="news_span" data-field="last" data-where="key=window" class="dash-skeleton">—</b>, <b data-draw="cell" data-fmt="int" data-source="news_span" data-field="tracked" data-where="key=window" class="dash-skeleton">—</b> of them by tracked writers (Shams Charania, Brian Windhorst, Tim MacMahon, Bobby Marks). ESPN's feeds hold only a day or two of stories, so a weekly pull covers that window, not the whole week. Game previews, recaps and video clips are left out. NBA.com has no public feed, and Adrian Wojnarowski retired from ESPN in 2024.</p>
+    <div class="lab-card" id="news-items" data-embeddable>
+      <h2>Stories, newest first</h2>
+      <p class="lab-muted">Tracked writers are in bold. The kind comes from keywords in the headline and blurb, and the players are tagged by name; both can be wrong.</p>
+      <div class="lab-scroll"><table class="lab-fact" data-source="news_items" data-row-key="url" aria-label="News stories">
+        <thead><tr><th data-field="date">Date</th><th data-field="headline">Story</th><th data-field="writers">Writer</th><th data-field="kind">Kind</th><th data-field="players">Players</th></tr></thead>
+        <tbody data-draw="newstable"></tbody>
+      </table></div>
+    </div>
+    <div class="lab-card" id="news-writers" data-embeddable>
+      <h2>Who wrote this week's stories</h2>
+      <div class="lab-scroll"><table data-source="news_writers" data-row-key="writer" aria-label="Stories per writer">
+        <thead><tr><th data-field="writer">Writer</th><th class="num" data-field="stories">Stories</th></tr></thead>
+        <tbody data-draw="writertable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
   <!-- ============ FACTOIDS ============ -->
   <section class="lab-section" id="factoids" role="tabpanel" hidden>
     <h2>Factoids log</h2>
@@ -316,6 +338,7 @@
     pct: (v) => pct(v), int: (v) => d3.format('d')(v), rank: (v) => d3.format('.1f')(v),
     p: (v) => (v < 0.001 ? '<0.001' : d3.format('.3f')(v)), auc: (v) => d3.format('.3f')(v),
     x: (v) => d3.format('.1f')(v) + '×', two: (v) => d3.format('.2f')(v),
+    day: (v) => d3.utcFormat('%b %-d')(new Date(v)),
   };
   function where(w) {
     const o = {};
@@ -378,7 +401,7 @@
   }
   document.querySelectorAll('.lab-award').forEach((b) => b.addEventListener('click', () => openAward(b.dataset.awardBtn)));
   const h = (location.hash || '').slice(1);
-  if (['awards', 'races', 'breakouts', 'eras', 'factoids'].includes(h)) openTab(h);
+  if (['awards', 'races', 'breakouts', 'eras', 'newsletter', 'factoids'].includes(h)) openTab(h);
   document.querySelectorAll('.lab-sw[data-sw]').forEach((s) => { s.style.background = dash.colors[+s.dataset.sw]; });
 
   let printState = null;
@@ -521,6 +544,35 @@
       bar.style.width = Math.max(2, 70 * r.weight / max) + 'px'; bar.style.background = dash.colors[0];
       w.append(bar);
       tr.append(td(r.label), w);
+      return tr;
+    }));
+  });
+
+  dash.draw('newstable', (tb) => {
+    const d = dash.data('news_items');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    tb.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.url;
+      const story = document.createElement('td');
+      const a = document.createElement('a');
+      a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.headline;
+      const blurb = document.createElement('div'); blurb.className = 'lab-muted'; blurb.textContent = r.blurb;
+      story.append(a, blurb);
+      const who = td(r.writers);
+      if (r.tracked === 'yes') who.style.fontWeight = '600';
+      tr.append(td(r.date), story, who, td(r.kind), td(r.players || '—'));
+      return tr;
+    }));
+  });
+
+  dash.draw('writertable', (tb) => {
+    const d = dash.data('news_writers');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    tb.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.writer;
+      tr.append(td(r.writer), td(FMT.int(r.stories), 'num'));
       return tr;
     }));
   });

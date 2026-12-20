@@ -1,0 +1,35 @@
+# Weekly journalist newsletter (2026-12-20). Read by src/nba_fantasy/news.py and
+# scripts/2026-12-20_pull_espn_news.py. Edit the writer list and story rules here, not in code.
+#
+# Collected weekly by hand (Graham, 2026-12-20). ESPN's feeds only hold about 1-2 days of
+# stories, so each pull covers a window, not the full week; the dashboard says how much.
+# NBA.com has no public feed (403/404, checked 2026-12-20) and its terms rule out a
+# regularly updated database, so it is left out.
+
+feeds:
+  espn_rss: https://www.espn.com/espn/rss/nba/news          # has dc:creator author names
+  espn_json: https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news
+json_limit: 50          # the endpoint caps at 50 (2026-12-20)
+# ESPN JSON article types: keep reporting and commentary, drop auto-written game previews,
+# recaps and video clips.
+keep_types: [Story, HeadlineNews]
+
+# Writers listed first in the digest. Adrian Wojnarowski retired from ESPN in September
+# 2024, so he is kept here only so old items still match; Shams Charania holds his role.
+tracked_writers:
+  - Shams Charania
+  - Brian Windhorst
+  - Tim MacMahon
+  - Bobby Marks
+  - Adrian Wojnarowski
+
+# Story kind: the first rule whose words appear in the headline or blurb wins;
+# anything else is "analysis". Words are matched as whole words, lowercase.
+kinds:
+  # "sources" and "out" were left out on purpose: insiders write "sources" on every scoop,
+  # and "out" appears in most game stories.
+  trade: [trade, traded, trades, deal, acquire, acquires, acquired, swap]
+  # body parts added 2026-12-20 after the first pull filed a knee-injury story as analysis
+  injury: [injury, injured, injuries, sidelined, surgery, sprain, strain, mri, fracture, torn,
+           knee, ankle, hamstring, acl, concussion, calf, groin]
+  contract: [contract, extension, signs, signing, sign, max, waived, waive, buyout, agree]
