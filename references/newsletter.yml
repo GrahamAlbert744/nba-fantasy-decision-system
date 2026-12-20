@@ -23,6 +23,18 @@ tracked_writers:
   - Bobby Marks
   - Adrian Wojnarowski
 
+# "Rising players" tab (2026-12-20): stories that mention an up-and-coming player, where
+# up-and-coming means one of the lab's own lists below (paths under data/outputs/). Every
+# player keeps the first reason that names him, in this order.
+rising:
+  - {list: h1/watchlist_2026-27.csv, top: 50, rank_by: p_blend, reason: "Breakout watch list #{rank}"}
+  - {list: h1/watchlist_2026-27.csv, filter: ON_PACE, reason: "On pace for a breakout"}
+  - {list: mip/race_2026.csv, top: 10, rank_by: win_chance, reason: "Most Improved race #{rank}"}
+  - {list: roy/race_2026.csv, top: 10, rank_by: win_chance, reason: "Rookie, ROY race #{rank}"}
+  # added 2026-12-20: the four lists above matched only 2 of the first 23 stories, and ESPN
+  # has no per-player news, so young players on the watch list count too
+  - {list: h1/watchlist_2026-27.csv, max_age: 23, reason: "Young player, age {AGE}"}
+
 # Story kind: the first rule whose words appear in the headline or blurb wins;
 # anything else is "analysis". Words are matched as whole words, lowercase.
 kinds:

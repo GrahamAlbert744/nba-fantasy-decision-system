@@ -72,3 +72,33 @@ def test_week_window():
     df = merge(None, parse_json(JSON), CFG["keep_types"])
     w = week_window(df, pd.Timestamp("2026-12-19T00:00:00Z"), days=7)
     assert list(w["url"]) == ["https://espn.com/c"]
+
+
+def test_rising_players_first_reason_wins_and_filter():
+    from nba_fantasy.news import rising_players
+    watch = pd.DataFrame({"PLAYER_NAME": ["A", "B", "C"], "p_blend": [0.2, 0.5, 0.1],
+                          "ON_PACE": [False, False, True]})
+    roy = pd.DataFrame({"PLAYER_NAME": ["B", "D"], "win_chance": [0.1, 0.9]})
+    rules = [{"list": "w", "top": 2, "rank_by": "p_blend", "reason": "Watch #{rank}"},
+             {"list": "w", "filter": "ON_PACE", "reason": "On pace"},
+             {"list": "r", "top": 5, "rank_by": "win_chance", "reason": "ROY #{rank}"}]
+    r = rising_players(rules, {"w": watch, "r": roy}).set_index("player")["reason"].to_dict()
+    assert r == {"B": "Watch #1", "A": "Watch #2", "C": "On pace", "D": "ROY #1"}
+
+
+def test_rising_stories_one_row_per_story_and_player():
+    from nba_fantasy.news import rising_stories
+    items = pd.DataFrame({"url": ["u1", "u2", "u3"], "published": ["2026-12-01", "2026-12-03", "2026-12-02"],
+                          "players": [["A", "X"], ["A", "B"], []]})
+    rising = pd.DataFrame({"player": ["A", "B"], "reason": ["r1", "r2"]})
+    out = rising_stories(items, rising)
+    assert list(zip(out.url, out.player)) == [("u2", "A"), ("u2", "B"), ("u1", "A")]
+    assert rising_stories(items.iloc[[2]], rising).empty
+
+
+def test_rising_players_max_age_rule_formats_age():
+    from nba_fantasy.news import rising_players
+    watch = pd.DataFrame({"PLAYER_NAME": ["Old", "Kid", "Mid"], "AGE": [31.0, 20.0, 23.0]})
+    rules = [{"list": "w", "max_age": 23, "reason": "Young, age {AGE}"}]
+    r = rising_players(rules, {"w": watch})
+    assert list(zip(r.player, r.reason)) == [("Kid", "Young, age 20"), ("Mid", "Young, age 23")]

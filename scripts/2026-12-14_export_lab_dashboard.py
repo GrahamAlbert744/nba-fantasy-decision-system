@@ -25,6 +25,11 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from nba_fantasy.news import load_config as load_newsletter_config  # noqa: E402
+from nba_fantasy.news import rising_players, rising_stories  # noqa: E402
+
 OUTS = ROOT / "data" / "outputs"
 DEST = OUTS / "dashboard"
 AWARDS = {"ROY": "roy", "MIP": "mip", "MVP": "mvp", "DPOY": "dpoy"}
@@ -232,7 +237,21 @@ def news_tables() -> dict[str, pd.DataFrame]:
     w = w[w.index.isin(d.index)].value_counts().rename_axis("writer").reset_index(name="stories")
     span = pd.DataFrame([{"key": "window", "first": d.published.min(), "last": d.published.max(),
                           "stories": len(d), "tracked": int((d.tracked == "yes").sum())}])
-    return {"news_items": items, "news_writers": w, "news_span": span}
+    return {"news_items": items, "news_writers": w, "news_span": span,
+            "rising_news": rising_table(pd.read_parquet(path))}
+
+
+def rising_table(archive: pd.DataFrame) -> pd.DataFrame:
+    """Archived stories that mention a player on the lab's rising lists (newsletter.yml)."""
+    rules = load_newsletter_config()["rising"]
+    tables = {r["list"]: pd.read_csv(OUTS / r["list"]) for r in rules}
+    rising = rising_players(rules, tables)
+    s = rising_stories(archive, rising)
+    s["writers"] = s.writers.map(lambda w: ", ".join(w) or "ESPN (no byline)")
+    s["date"] = pd.to_datetime(s.published, utc=True).dt.strftime("%b %d")
+    s["key"] = s.url + " " + s.player
+    return s[["key", "url", "published", "date", "player", "reason", "headline", "blurb",
+              "writers", "kind"]]
 
 
 def factoids() -> pd.DataFrame:

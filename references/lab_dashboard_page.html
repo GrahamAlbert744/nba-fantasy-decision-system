@@ -58,6 +58,7 @@
     <button class="lab-tab" role="tab" data-tab="breakouts" aria-selected="false">Breakouts</button>
     <button class="lab-tab" role="tab" data-tab="eras" aria-selected="false">Stars across eras</button>
     <button class="lab-tab" role="tab" data-tab="newsletter" aria-selected="false">Newsletter</button>
+    <button class="lab-tab" role="tab" data-tab="rising" aria-selected="false">Rising players</button>
     <button class="lab-tab" role="tab" data-tab="factoids" aria-selected="false">Factoids</button>
   </div>
 
@@ -313,6 +314,20 @@
     </div>
   </section>
 
+  <!-- ============ RISING PLAYERS ============ -->
+  <section class="lab-section" id="rising" role="tabpanel" hidden>
+    <h2>Rising players in the news</h2>
+    <p>ESPN stories about up-and-coming players: <b data-draw="rowcount" data-source="rising_news" class="dash-skeleton">—</b> so far. "Up-and-coming" means the lab's own lists: the top 50 of the breakout watch list, anyone on pace for a breakout, the top 10 of the Most Improved and Rookie of the Year races, and watch-list players aged 23 or under. Each summary is ESPN's own one-line blurb, and the headline links to the full story on ESPN. The list grows with each weekly pull; ESPN has no per-player news feed, so a player who wasn't covered in the window won't appear.</p>
+    <div class="lab-card" id="rising-items" data-embeddable>
+      <h2>Stories, newest first</h2>
+      <p class="lab-muted">Players are matched by name in the headline and blurb, so a match can be a passing mention.</p>
+      <div class="lab-scroll"><table class="lab-fact" data-source="rising_news" data-row-key="key" aria-label="Stories about rising players">
+        <thead><tr><th data-field="player">Player</th><th data-field="reason">Why he's on our radar</th><th data-field="headline">Story and summary</th><th data-field="writers">Writer</th><th data-field="date">Date</th></tr></thead>
+        <tbody data-draw="risingtable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
   <!-- ============ FACTOIDS ============ -->
   <section class="lab-section" id="factoids" role="tabpanel" hidden>
     <h2>Factoids log</h2>
@@ -401,7 +416,7 @@
   }
   document.querySelectorAll('.lab-award').forEach((b) => b.addEventListener('click', () => openAward(b.dataset.awardBtn)));
   const h = (location.hash || '').slice(1);
-  if (['awards', 'races', 'breakouts', 'eras', 'newsletter', 'factoids'].includes(h)) openTab(h);
+  if (['awards', 'races', 'breakouts', 'eras', 'newsletter', 'rising', 'factoids'].includes(h)) openTab(h);
   document.querySelectorAll('.lab-sw[data-sw]').forEach((s) => { s.style.background = dash.colors[+s.dataset.sw]; });
 
   let printState = null;
@@ -562,6 +577,29 @@
       const who = td(r.writers);
       if (r.tracked === 'yes') who.style.fontWeight = '600';
       tr.append(td(r.date), story, who, td(r.kind), td(r.players || '—'));
+      return tr;
+    }));
+  });
+
+  dash.draw('rowcount', (el) => {
+    const d = dash.data(el.dataset.source);
+    unskeleton(el, d);
+    el.textContent = d.status === 'ok' && Array.isArray(d.data) ? String(d.data.length) : '—';
+  });
+
+  dash.draw('risingtable', (tb) => {
+    const d = dash.data('rising_news');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    tb.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.key;
+      const story = document.createElement('td');
+      const a = document.createElement('a');
+      a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.headline;
+      const blurb = document.createElement('div'); blurb.className = 'lab-muted'; blurb.textContent = r.blurb;
+      story.append(a, blurb);
+      const who = td(r.player); who.style.fontWeight = '600';
+      tr.append(who, td(r.reason), story, td(r.writers), td(r.date));
       return tr;
     }));
   });

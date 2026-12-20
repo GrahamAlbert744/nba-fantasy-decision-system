@@ -118,6 +118,43 @@ def annotate(df: pd.DataFrame, cfg: dict, index: dict[str, int | None],
     return out
 
 
+def rising_players(rules: list[dict], tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Up-and-coming players from the lab's own lists, one row per player.
+
+    Each rule names a table (``list``) and selects rows one of three ways: its ``top`` rows
+    by ``rank_by`` (highest first), rows where the boolean column ``filter`` is true, or
+    rows with ``AGE`` at or below ``max_age``. The reason text may use ``{rank}`` and any
+    column of the row (e.g. ``{AGE}``). A player keeps the reason of the first rule that
+    names him.
+    """
+    rows, seen = [], set()
+    for rule in rules:
+        t = tables[rule["list"]]
+        if "filter" in rule:
+            t = t[t[rule["filter"]].astype(bool)]
+        elif "max_age" in rule:
+            t = t[t["AGE"] <= rule["max_age"]].sort_values("AGE")
+        else:
+            t = t.sort_values(rule["rank_by"], ascending=False).head(rule["top"])
+        for rank, row in enumerate(t.to_dict("records"), start=1):
+            name = row["PLAYER_NAME"]
+            if name not in seen:
+                seen.add(name)
+                fields = {k: (int(v) if isinstance(v, float) and v.is_integer() else v)
+                          for k, v in row.items()}
+                rows.append({"player": name, "reason": rule["reason"].format(rank=rank, **fields)})
+    return pd.DataFrame(rows, columns=["player", "reason"])
+
+
+def rising_stories(items: pd.DataFrame, rising: pd.DataFrame) -> pd.DataFrame:
+    """One row per (story, rising player it mentions), newest first."""
+    why = dict(zip(rising["player"], rising["reason"]))
+    out = items.explode("players").rename(columns={"players": "player"})
+    out = out[out["player"].isin(why)].copy()
+    out["reason"] = out["player"].map(why)
+    return out.sort_values("published", ascending=False).reset_index(drop=True)
+
+
 def week_window(df: pd.DataFrame, end: pd.Timestamp, days: int = 7) -> pd.DataFrame:
     """Items published in the `days` days up to `end` (UTC), newest first."""
     ts = pd.to_datetime(df["published"], utc=True)
