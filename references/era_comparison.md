@@ -7,6 +7,81 @@
   career pages; MVP voting from Basketball-Reference (62 seasons; 1967-68 to 1975-76 missing,
   those pages hold two MVP tables, NBA and ABA, and the parser doesn't read them yet).
 
+## v2 (2026-12-20): the fixed score passes the era-bias check
+
+Three fixes, written into `era_comparison_method.md` before running
+(`scripts/2026-12-20_compare_era_fixes.py` → `data/outputs/eras_v2/`): cap each stat's
+z-score at 3 (C), re-standardise each season's composite (R), and weight the stats by how
+well they predicted MVP voting **before 1996-97** (V).
+
+| Variant | χ² p | Worst decade (× its share) | Passes bias check | MVP winner in top 3 |
+|---|---|---|---|---|
+| Core, v1 | < 0.001 | 2020s, 2.10 | no | 69 % (62 seasons) |
+| Core, capped (C) | < 0.001 | 1960s, 2.14 | no | 69 % |
+| **Core, C + R** | 0.07 | 1960s, 1.81 | **yes** | 69 % |
+| Core, vote weights (V) | 0.03 | 1960s, 1.97 | yes | 69 % (but fails its held-out test) |
+| Full, v1 | 0.001 | 2020s, 1.92 | no | 57 % (49 seasons) |
+| Full, C | 0.04 | 2020s, 1.65 | yes | 57 % |
+| Full, C + R | 0.28 | 1990s, 1.39 | yes | 57 % |
+| **Full, V** | 0.15 | 1990s, 1.44 | **yes** | **71 %** |
+
+- **Re-standardising fixed the era bias.** The 2020s drop from 2.1× to 1.3× their share of
+  the top-100 seasons. Re-standardising is a straight-line change within each season, so it
+  can't change who ranks where *inside* a season (the MVP column doesn't move). It only
+  changes how seasons compare with each other. Most of v1's tilt toward recent seasons came
+  from stats moving together: today's stars score, rebound and pass at once, so their *sum*
+  of z-scores grows even though no single stat spread out.
+- **Vote weights help the full score and hurt the core one,** tested on 1996-97 to 2025-26,
+  seasons the weights never saw. Full: the MVP winner ranks higher than under equal weights
+  in 16 seasons and lower in 1 (p < 0.001), top-3 rate 73 % vs 57 %. Core: 6 better, 9
+  worse, so V is dropped for the core score, as the rule said in advance.
+- **The weights** (rescaled to sum to the number of stats; full score): points 1.68,
+  assists 1.52, rebounds 1.32, blocks 0.73, avoiding turnovers 0.72, steals 0.55, shooting
+  efficiency 0.49. Voters care most about volume, least about efficiency. So the headline
+  score partly means "what MVP voters value", a choice to keep in mind.
+- **Headline by the rule fixed in advance: Full, V** (passes the bias check, best MVP top-3
+  rate). It starts in 1977-78, when steals, blocks and turnovers begin. **Core, C + R**
+  covers the whole history and is the companion for players before 1977-78.
+
+### Peaks (best 3 consecutive seasons), fixed scores
+
+| # | Full, V (1977-78 on) | Peak | Core, C + R (1951-52 on) | Peak |
+|---|---|---|---|---|
+| 1 | David Robinson (1993-96) | 4.19 | Nikola Jokić (2023-26) | 4.23 |
+| 2 | Nikola Jokić (2023-26) | 4.08 | Shaquille O'Neal (1999-2002) | 3.93 |
+| 3 | Michael Jordan (1988-91) | 4.02 | Kareem Abdul-Jabbar (1970-73) | 3.77 |
+| 4 | Shaquille O'Neal (1999-2002) | 3.95 | Karl Malone (1996-99) | 3.72 |
+| 5 | LeBron James (2007-10) | 3.88 | Giannis Antetokounmpo (2018-21) | 3.70 |
+| 6 | Kareem Abdul-Jabbar (1977-80) | 3.74 | LeBron James (2011-14) | 3.68 |
+| 7 | Kevin Garnett (2002-05) | 3.67 | Michael Jordan (1988-91) | 3.47 |
+| 8 | Giannis Antetokounmpo (2019-22) | 3.59 | Kevin Durant (2012-15) | 3.46 |
+| 9 | Hakeem Olajuwon (1992-95) | 3.58 | Stephen Curry (2013-16) | 3.43 |
+| 10 | Victor Wembanyama (2024-27) | 3.44 | Wilt Chamberlain (1965-68) | 3.43 |
+
+Scores are now in standard deviations above the season's average rotation player. Jordan
+moves from 16th (v1) to 3rd on the headline score; Curry falls from 3rd to 22nd, because
+the vote weights value his efficiency least. Jokić is in the top 2 on both scores.
+
+### Today's stars at the same age, headline score (Full, V)
+
+| Player | Age | Rank at that age | Ahead of him |
+|---|---|---|---|
+| Victor Wembanyama | 22 | **1st** of 293 | none |
+| Nikola Jokić | 31 | **2nd** of 1,130 | David Robinson |
+| Joel Embiid | 32 | 12th | Robinson, Jokić, Jordan, O'Neal, Abdul-Jabbar… |
+| Shai Gilgeous-Alexander | 28 | 15th | Jordan, James, O'Neal, Jokić, Robinson… |
+| Luka Dončić | 27 | 18th | Jordan, James, O'Neal, Antetokounmpo, Robinson… |
+
+**Verdict v2:** with the era bias removed, today's two best players still rank with the
+greatest: Jokić's peak is 2nd of all time on the headline score (1st on the core score),
+and no one has been better than Wembanyama through age 22. The rest of today's stars are
+very good but not yet historic. What still isn't measured: defence beyond steals and
+blocks, playoffs, and team context.
+
+---
+
+## v1 (2026-12-19), kept for the record
+
 ## Verdict first
 
 The two era adjustments agree with each other, but **neither passes the era-bias check**:

@@ -54,7 +54,7 @@ usage change, sample size (minimum minutes), era (pace).
 
 ## Aim 2: today's stars vs past stars
 
-**Status:** first pass done 2026-12-19 (`era_comparison_method.md`, `era_comparison.md`); era-bias check fails, fixes listed there.
+**Status:** v1 2026-12-19 failed the era-bias check; v2 2026-12-20 passes it (capped, re-standardised, vote-weighted scores). See `era_comparison_method.md` and `era_comparison.md`.
 
 **Question:** where do today's top players rank among stars of past decades once era
 effects are removed?

@@ -73,6 +73,38 @@ finding; one that flips is a factoid.**
    the score misses something voters saw then.
 3. **Both methods.** Report the top 25 peaks under each and the rank correlation between them.
 
+## v2 fixes (written 2026-12-20, after the v1 results, before running any fix)
+
+v1 failed the era-bias check, and the full score let shot-blockers swamp it. One look at the
+data was taken before writing this: the four core stats became more correlated within the
+pool (mean pairwise correlation −0.04 in the 1980s, 0.12 in the 2020s), so the *sum* of
+z-scores spreads more in recent seasons (s.d. 1.86 → 2.34) even though no single stat's
+spread changed. That diagnostic is the reason for fix 2.
+
+Three fixes, applied in order and each reported on its own:
+
+1. **Cap (C):** each component's z-score is capped at ±3 before summing. One skewed stat
+   (blocks) can then add at most 3.
+2. **Re-standardise (R):** after capping, the season's composite is itself turned into a
+   z-score within the pool (mean 0, s.d. 1 every season). This removes the spread that
+   comes from stats moving together. It also removes any real change in how far the best
+   player sits above the rest, so it is the conservative reading.
+3. **Vote weights (V):** instead of equal weights, the components are weighted by how well
+   they predict MVP vote share, fitted with ridge regression on the capped z-scores of
+   pool players in **training seasons before 1996-97 only** (core: 1955-56 to 1995-96, with
+   the ABA-era gap; full: 1977-78 to 1995-96). Weights are then fixed and applied to every
+   season; the composite is re-standardised as in fix 2.
+
+**Checks, unchanged, plus one:**
+- Era bias, MVP validity (by decade) and the agreement between adjustments, as in v1.
+- **Held-out vote-weight test:** on 1996-97 to 2025-26 (never used to fit the weights), the
+  MVP winner's rank under V vs under C+R with equal weights; sign test on seasons where
+  they differ. V is kept only if it is not worse (fewer worse seasons than better).
+
+**Choosing the headline (fixed now):** the variant that passes the era-bias check
+(χ² p ≥ 0.01 and no decade above double its share) with the best MVP top-3 rate. If none
+passes, keep the core score and report every variant's result.
+
 ## Known limits
 
 - Box-score composite: defence beyond steals and blocks, spacing and playmaking quality are

@@ -25,8 +25,8 @@ from scipy.stats import spearmanr
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from nba_fantasy.awards import link_to_nba  # noqa: E402
-from nba_fantasy.eras import (add_rates, dominance, era_bias, peaks, season_pool,  # noqa: E402
-                              translate)
+from nba_fantasy.eras import (add_rates, dominance, era_bias, peaks, rank_at_age,  # noqa: E402
+                              season_pool, translate)
 
 PROC = ROOT / "data" / "processed"
 OUT = ROOT / "data" / "outputs" / "eras"
@@ -73,25 +73,6 @@ def spread(d: pd.DataFrame) -> pd.DataFrame:
         r["BEST_CORE_Z"] = g["CORE_Z"].max()
         r["BEST_CORE_T"] = g["CORE_T"].max()
         rows.append(r)
-    return pd.DataFrame(rows)
-
-
-def todays_stars(d: pd.DataFrame, score: str, n: int) -> pd.DataFrame:
-    """For the top n of 2025-26, peak-through-current-age rank among every player at that age."""
-    now = d[(d["SEASON_START"] == REF_SEASON) & d["IN_POOL"]].nlargest(n, score)
-    aged = d[d["AGE"].notna()]
-    rows = []
-    for _, s in now.iterrows():
-        age = d.loc[(d["PLAYER_ID"] == s["PLAYER_ID"]) & d["AGE"].notna(), "AGE"].max()
-        pk = peaks(aged[aged["AGE"] <= age], score)
-        pk = pk[pk["N_SEASONS"] >= 2].reset_index(drop=True)
-        me = pk.index[pk["PLAYER_ID"] == s["PLAYER_ID"]]
-        if len(me) == 0:
-            continue
-        i = int(me[0])
-        rows.append({"PLAYER": s["PLAYER"], "AGE": int(age), "PEAK": pk.loc[i, "PEAK"],
-                     "RANK_AT_AGE": i + 1, "OF": len(pk),
-                     "AHEAD": "; ".join(pk.loc[: min(i, 5) - 1, "PLAYER"]) if i else ""})
     return pd.DataFrame(rows)
 
 
@@ -147,7 +128,7 @@ def main() -> None:
 
     frames = []
     for s in ["CORE_Z", "FULL_Z"]:
-        ts = todays_stars(d, s, 15).assign(score=s)
+        ts = rank_at_age(d, s, REF_SEASON, 15).assign(score=s)
         frames.append(ts)
         print(f"\nToday's stars (top 15 of 2025-26, {s}): peak through current age vs every player at that age")
         print(ts.round(2).to_string(index=False))

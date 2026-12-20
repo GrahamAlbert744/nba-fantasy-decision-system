@@ -61,36 +61,97 @@ def _pool_stats(pool: pd.DataFrame) -> dict:
     return out
 
 
-def _score(d: pd.DataFrame, stats: dict, comps: list[str]) -> pd.Series:
+def _score(d: pd.DataFrame, stats: dict, comps: list[str], cap: float | None = None) -> pd.Series:
     total = pd.Series(0.0, index=d.index)
     for c in comps:
         mean, sd = stats[c]
         z = (d[c] - mean) / sd
+        if cap is not None:
+            z = z.clip(-cap, cap)
         total += -z if c in NEGATIVE else z
     return total
 
 
-def dominance(df: pd.DataFrame, pool_mask: pd.Series) -> pd.DataFrame:
-    """Method 1: z-scores against the season's pool. Adds CORE_Z, FULL_Z (NaN before 1977-78)."""
+def component_z(df: pd.DataFrame, pool_mask: pd.Series, cap: float | None = None) -> pd.DataFrame:
+    """Each component as a z-score against its season's pool (Z_<stat>), optionally capped.
+
+    Also adds IN_POOL, POOL_TS and TSADD36. Turnover z-scores keep their natural sign; the
+    composite subtracts them. Stats not recorded in a season stay NaN.
+    """
     d = df.copy()
     d["IN_POOL"] = pool_mask
     d["POOL_TS"] = np.nan
     d["TSADD36"] = np.nan
-    d["CORE_Z"] = np.nan
-    d["FULL_Z"] = np.nan
-    for season, g in d.groupby("SEASON_START"):
+    for c in FULL:
+        d[f"Z_{c}"] = np.nan
+    for _, g in d.groupby("SEASON_START"):
         stats = _pool_stats(g[g["IN_POOL"]])
         idx = g.index
         d.loc[idx, "POOL_TS"] = stats["TS"]
         d.loc[idx, "TSADD36"] = (g["TS_PCT"] - stats["TS"]) * 2.0 * g["TSA36"]
-        gg = d.loc[idx]
-        d.loc[idx, "CORE_Z"] = _score(gg, stats, CORE)
-        if season >= FULL_FROM:
-            d.loc[idx, "FULL_Z"] = _score(gg, stats, FULL)
+        for c in FULL:
+            mean, sd = stats[c]
+            # a stat with no real spread (or not recorded) gives no z-score, never noise
+            z = (d.loc[idx, c] - mean) / sd if sd and sd > 1e-9 else pd.Series(np.nan, index=idx)
+            d.loc[idx, f"Z_{c}"] = z.clip(-cap, cap) if cap is not None else z
     return d
 
 
-def translate(df: pd.DataFrame, ref_season: int) -> pd.DataFrame:
+def composite(d: pd.DataFrame, comps: list[str], weights: dict | None = None,
+              restd: bool = False, from_season: int | None = None) -> pd.Series:
+    """Weighted sum of Z_<stat> columns (turnovers subtracted); NaN before from_season.
+
+    restd=True turns the sum into a z-score within each season's pool, so every season's
+    composite has mean 0 and s.d. 1 among its rotation players.
+    """
+    w = weights or {c: 1.0 for c in comps}
+    total = pd.Series(0.0, index=d.index)
+    for c in comps:
+        z = d[f"Z_{c}"]
+        total += w[c] * (-z if c in NEGATIVE else z)
+    if from_season is not None:
+        total[d["SEASON_START"] < from_season] = np.nan
+    if restd:
+        pool = d["IN_POOL"] & total.notna()
+        stats = total[pool].groupby(d.loc[pool, "SEASON_START"]).agg(["mean", "std"])
+        mean = d["SEASON_START"].map(stats["mean"])
+        sd = d["SEASON_START"].map(stats["std"])
+        total = (total - mean) / sd
+    return total
+
+
+def dominance(df: pd.DataFrame, pool_mask: pd.Series) -> pd.DataFrame:
+    """Method 1 (v1): uncapped z-scores summed. Adds CORE_Z, FULL_Z (NaN before 1977-78)."""
+    d = component_z(df, pool_mask)
+    d["CORE_Z"] = composite(d, CORE)
+    d["FULL_Z"] = composite(d, FULL, from_season=FULL_FROM)
+    return d
+
+
+def vote_weights(d: pd.DataFrame, votes: pd.DataFrame, comps: list[str], train_before: int,
+                 alpha: float = 1.0) -> dict:
+    """Ridge weights of the Z_<stat> components for predicting MVP vote share (fix V).
+
+    d: component_z output. votes: MVP rows with PLAYER_ID, SEASON_START, award_share.
+    Fitted only on pool players in seasons before train_before that have MVP voting data;
+    players with no votes count as 0. Turnovers enter as minus their z-score, so a positive
+    weight always means "more of this helps". Weights are rescaled to sum to len(comps).
+    """
+    from sklearn.linear_model import Ridge
+
+    seasons = set(votes["SEASON_START"])
+    t = d[d["IN_POOL"] & (d["SEASON_START"] < train_before) & d["SEASON_START"].isin(seasons)]
+    x = pd.DataFrame({c: (-t[f"Z_{c}"] if c in NEGATIVE else t[f"Z_{c}"]) for c in comps})
+    keep = x.notna().all(axis=1)
+    share = (t[["PLAYER_ID", "SEASON_START"]]
+             .merge(votes[["PLAYER_ID", "SEASON_START", "award_share"]], how="left",
+                    on=["PLAYER_ID", "SEASON_START"])["award_share"].fillna(0.0).to_numpy())
+    model = Ridge(alpha=alpha).fit(x[keep], share[keep.to_numpy()])
+    coef = pd.Series(model.coef_, index=comps)
+    return (coef / coef.sum() * len(comps)).to_dict()
+
+
+def translate(df: pd.DataFrame, ref_season: int, cap: float | None = None) -> pd.DataFrame:
     """Method 2: restate each per-36 line in ref_season's environment and score it there.
 
     Each rate is divided by its pool mean that season and multiplied by the reference pool's
@@ -109,9 +170,9 @@ def translate(df: pd.DataFrame, ref_season: int) -> pd.DataFrame:
             t[c] = g[c] / stats[c][0] * ref_stats[c][0]
         ts_t = g["TS_PCT"] / stats["TS"] * ref_stats["TS"]
         t["TSADD36"] = (ts_t - ref_stats["TS"]) * 2.0 * t["TSA36"]
-        d.loc[g.index, "CORE_T"] = _score(t, ref_stats, CORE)
+        d.loc[g.index, "CORE_T"] = _score(t, ref_stats, CORE, cap)
         if season >= FULL_FROM:
-            d.loc[g.index, "FULL_T"] = _score(t, ref_stats, FULL)
+            d.loc[g.index, "FULL_T"] = _score(t, ref_stats, FULL, cap)
     return d
 
 
@@ -151,6 +212,30 @@ def era_bias(df: pd.DataFrame, col: str, top: int = 100) -> tuple[pd.DataFrame, 
     t["ratio"] = t["top_share"] / t["pool_share"]
     p = float(chisquare(best.to_numpy(), f_exp=pool.to_numpy() * top).pvalue)
     return t.reset_index().rename(columns={"index": "DECADE"}), p
+
+
+def rank_at_age(d: pd.DataFrame, score: str, season: int, n: int) -> pd.DataFrame:
+    """For the top n of `season`, peak-through-current-age rank among every player at that age.
+
+    Each player's peak (best 3 consecutive pool seasons) is computed using only seasons at or
+    below the star's current age, for him and for everyone else with known ages; players
+    with fewer than 2 such seasons are left out.
+    """
+    now = d[(d["SEASON_START"] == season) & d["IN_POOL"]].nlargest(n, score)
+    aged = d[d["AGE"].notna()]
+    rows = []
+    for _, s in now.iterrows():
+        age = d.loc[(d["PLAYER_ID"] == s["PLAYER_ID"]) & d["AGE"].notna(), "AGE"].max()
+        pk = peaks(aged[aged["AGE"] <= age], score)
+        pk = pk[pk["N_SEASONS"] >= 2].reset_index(drop=True)
+        me = pk.index[pk["PLAYER_ID"] == s["PLAYER_ID"]]
+        if len(me) == 0:
+            continue
+        i = int(me[0])
+        rows.append({"PLAYER": s["PLAYER"], "AGE": int(age), "PEAK": pk.loc[i, "PEAK"],
+                     "RANK_AT_AGE": i + 1, "OF": len(pk),
+                     "AHEAD": "; ".join(pk.loc[: min(i, 5) - 1, "PLAYER"]) if i else ""})
+    return pd.DataFrame(rows)
 
 
 def through_age(df: pd.DataFrame, col: str, age: int) -> pd.DataFrame:

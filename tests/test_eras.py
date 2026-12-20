@@ -4,8 +4,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from nba_fantasy.eras import (add_rates, dominance, era_bias, peaks, season_pool, through_age,
-                              translate)
+from nba_fantasy.eras import (CORE, FULL, add_rates, component_z, composite, dominance, era_bias,
+                              peaks, season_pool, through_age, translate, vote_weights)
 
 
 def _player(season, pid, team, mins, pts, gp=80, reb=200, ast=100, fga=None, fta=50,
@@ -102,3 +102,55 @@ def test_through_age_keeps_seasons_up_to_age():
                       "IN_POOL": True, "S": [1.0, 3.0, 10.0]})
     r = through_age(d, "S", 24).iloc[0]
     assert r["MEAN"] == pytest.approx(2.0) and r["SEASONS"] == 2
+
+
+def _varied_league(season, n=20):
+    """n players on two teams whose stats vary independently (no single star)."""
+    rows = []
+    for i in range(n):
+        pts = 800 + 37 * ((i * 7) % n)
+        rows.append(_player(season, season * 100 + i, i % 2, 2000, pts,
+                            fga=pts * (0.40 + 0.01 * ((i * 19) % n)),
+                            reb=200 + 23 * ((i * 3) % n), ast=100 + 11 * ((i * 11) % n),
+                            stl=40 + (i * 5) % n, blk=20 + (i * 13) % n, tov=60 + (i * 17) % n))
+    return rows
+
+
+def test_cap_limits_one_skewed_stat():
+    rows = _varied_league(1990)
+    rows[0]["BLK"] = 1000  # an extreme shot-blocker
+    d = add_rates(pd.DataFrame(rows))
+    raw = component_z(d, season_pool(d, per_team=20))
+    capped = component_z(d, season_pool(d, per_team=20), cap=3.0)
+    assert raw.loc[0, "Z_BLK36"] > 3.0
+    assert capped.loc[0, "Z_BLK36"] == pytest.approx(3.0)
+    assert capped["Z_BLK36"].min() >= -3.0
+
+
+def test_composite_matches_dominance_and_restandardises_per_season():
+    d = add_rates(pd.DataFrame(_varied_league(1980) + _varied_league(2020)))
+    pool = season_pool(d, per_team=20)
+    z = component_z(d, pool)
+    v1 = dominance(d, pool)
+    assert composite(z, CORE).to_numpy() == pytest.approx(v1["CORE_Z"].to_numpy())
+    r = composite(z, FULL, restd=True)
+    for _, g in r.groupby(z["SEASON_START"]):
+        assert g.mean() == pytest.approx(0.0, abs=1e-9)
+        assert g.std() == pytest.approx(1.0)
+    early = composite(z, FULL, from_season=2000)
+    assert early[z["SEASON_START"] == 1980].isna().all()
+
+
+def test_vote_weights_learn_from_training_seasons_only():
+    d = add_rates(pd.DataFrame(_varied_league(1980) + _varied_league(1990) + _varied_league(2020)))
+    z = component_z(d, season_pool(d, per_team=20))
+    # vote share follows scoring before 1996 and rebounding after; only the past may be used
+    old = z[z["SEASON_START"] < 2000]
+    new = z[z["SEASON_START"] >= 2000]
+    votes = pd.concat([
+        old.assign(award_share=(old["Z_PTS36"] + 3) / 10),
+        new.assign(award_share=(new["Z_REB36"] + 3) / 10),
+    ])[["PLAYER_ID", "SEASON_START", "award_share"]]
+    w = vote_weights(z, votes, CORE, train_before=1996, alpha=0.01)
+    assert max(w, key=w.get) == "PTS36"
+    assert sum(w.values()) == pytest.approx(len(CORE))

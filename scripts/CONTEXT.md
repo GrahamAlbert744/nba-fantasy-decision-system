@@ -22,7 +22,8 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 - `2026-12-19_page_to_db_json.py`: wraps the dashboard page as the `{"text": ...}` document the dashboard stores, for upload
 - `2026-12-19_pull_league_history.py`: NBA.com player totals 1951-52 → now (leagueleaders), cached → `league_player_seasons.parquet`
 - `2026-12-19_pull_star_ages.py`: ages of pre-1996 stars (playercareerstats), cached → `star_ages.parquet`
-- `2026-12-19_compare_eras.py`: Aim 2 era-adjusted scores, era-bias and MVP checks, today's stars at the same age → `data/outputs/eras/`
+- `2026-12-19_compare_eras.py`: Aim 2 v1 era-adjusted scores, era-bias and MVP checks, today's stars at the same age → `data/outputs/eras/`
+- `2026-12-20_compare_era_fixes.py`: Aim 2 v2: capped, re-standardised and MVP-vote-weighted scores on the same checks, plus a held-out vote-weight test → `data/outputs/eras_v2/`
 - `2026-12-19_probe_nba_history_endpoints.py`: one-off check that NBA.com has pre-1996 seasons
 - `2026-12-19_check_award_backtests_unchanged.sh`: reruns the four award backtests and diffs their summaries
 - `2026-12-14_export_lab_dashboard.py`: exports the analytics results as `{rows, meta}` JSON for the lab dashboard → `data/outputs/dashboard/`

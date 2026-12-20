@@ -1,6 +1,6 @@
 # tests/
 
-As of 2026-12-19. pytest suite for the project's code (95 tests).
+As of 2026-12-20. pytest suite for the project's code (98 tests).
 
 **ccds role:** tests/.
 
