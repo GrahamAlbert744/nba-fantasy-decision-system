@@ -9,8 +9,8 @@
 ## Target and candidates
 
 - **Candidates:** half a season or more at 25+ minutes a game. From 2023-24 on, also the
-  65-game rule (scaled to games played so far for the season under way). About 150 a season,
-  4,546 in all; every winner from 1996-97 to 2025-26 is in the pool.
+  65-game rule, applied leniently at 62 games (updated 2026-12-14, see `dpoy_model.md`), scaled to games played so far for the season under way. About 150 a season,
+  4,596 in all; every winner from 1996-97 to 2025-26 is in the pool.
 - **Features**, z-scored within each season: points, rebounds, assists, steals + blocks,
   minutes, share of games played, PIE, true shooting, usage, on-court net rating, plus-minus
   per game, team win %; plus a top-3-team flag and last season's MVP vote share and win.
@@ -22,10 +22,10 @@
 
 | Split | Model | Seasons | Top-1 | Top-3 | Mean winner rank |
 |---|---|---|---|---|---|
-| Time 80/20 (test 2020-21 to 2025-26) | Best PIE on a top-3 team | 6 | 50 % | 50 % | 9.5 |
+| Time 80/20 (test 2020-21 to 2025-26) | Best PIE on a top-3 team | 6 | 33 % | 50 % | 9.7 |
 | | Best PIE | 6 | 50 % | 100 % | 1.7 |
 | | **Logistic** | 6 | **83 %** | **100 %** | **1.3** |
-| Leave-one-season-out | Best PIE on a top-3 team | 30 | 60 % | 73 % | 4.8 |
+| Leave-one-season-out | Best PIE on a top-3 team | 30 | 57 % | 73 % | 4.8 |
 | | Best PIE | 30 | 67 % | 77 % | 3.2 |
 | | **Logistic** | 30 | **70 %** | **90 %** | **1.9** |
 | | Logistic without team success | 30 | 60 % | 83 % | 2.7 |
@@ -36,7 +36,7 @@
   winners on 4th- to 8th-best teams (Jokić 2020-21 and 2021-22, Westbrook 2016-17).
   Plain PIE is the tougher bar.
 - **The model's edge is real on top-3 and rank, small on top-1:** better than best-PIE in 10
-  seasons, worse in 3 (p = 0.09); better than the top-3-team rule in 8, worse in 3 (p = 0.23).
+  seasons, worse in 3 (p = 0.09); better than the top-3-team rule in 9, worse in 3 (p = 0.15).
   Its clearest gain is that the winner almost never falls far: worst rank 8, against 22 for
   both baselines.
 - **Held-out seasons:** right on Jokić ×3 and Gilgeous-Alexander ×2; Embiid (2022-23) 3rd

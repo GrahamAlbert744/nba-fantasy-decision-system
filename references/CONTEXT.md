@@ -18,6 +18,7 @@ As of 2026-12-09. Data dictionaries, source catalogs, manuals and other explanat
 - `roy_model.md`: Rookie of the Year model, backtest results, what drives the vote, current race
 - `mip_model.md`: Most Improved Player model, backtest results, what voters reward, current race
 - `mvp_model.md`: MVP model, backtest results, what voters reward, current race
+- `dpoy_model.md`: DPOY model, backtest results, the lenient 65-game rule, current race
 - `lab_dashboard_page.html`: source of the lab dashboard page (private Artifact; link in the root CLAUDE.md)
 - `factoids.md`: running log of findings with number, method, controls, caveat, status
 - `flaim_live_capture_checklist.md`

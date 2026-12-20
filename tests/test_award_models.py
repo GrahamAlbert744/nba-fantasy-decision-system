@@ -125,3 +125,35 @@ def test_sign_test_p():
     assert sign_test_p(0, 0) == 1.0
     assert sign_test_p(18, 4) == pytest.approx(0.00434, abs=1e-4)
     assert sign_test_p(3, 3) == 1.0
+
+
+# --- DPOY ------------------------------------------------------------------------------
+def _d(pid, team, mins, def_rating, blk, stl, gp=82, count=1):
+    r = _m(pid, 2022, team, gp, mins / gp, 10, 0.12, 0.5, count)
+    r.update({"MIN": mins, "DEF_RATING": def_rating, "BLK": blk * gp, "STL": stl * gp,
+              "DREB": 6 * gp, "DREB_PCT": 0.2, "PF": 2 * gp})
+    return r
+
+
+def test_team_defense_is_minutes_weighted_and_ranked():
+    from nba_fantasy.award_models import team_defense
+    s = pd.DataFrame([_d(1, 10, 3000, 100.0, 1, 1), _d(2, 10, 1000, 120.0, 1, 1),
+                      _d(3, 20, 2000, 110.0, 1, 1), _d(4, 20, 2000, 112.0, 1, 1, count=2)])
+    t = team_defense(s).set_index("TEAM_ID")
+    assert t.loc[10, "TEAM_DEF_RATING"] == pytest.approx(105.0)   # (3000*100 + 1000*120)/4000
+    assert t.loc[20, "TEAM_DEF_RATING"] == pytest.approx(110.0)   # traded player left out
+    assert t.loc[10, "TEAM_DEF_RANK"] == 1 and t.loc[20, "TEAM_DEF_RANK"] == 2
+
+
+def test_dpoy_table_and_baseline():
+    from nba_fantasy.award_models import DPOY_FEATURES, dpoy_baseline, dpoy_table
+    rows = [_d(1, 10, 2800, 100.0, 3.0, 1.0), _d(2, 20, 2800, 115.0, 0.5, 2.6),
+            _d(3, 30, 2800, 105.0, 0.5, 0.5), _d(4, 40, 1200, 104.0, 4.0, 2.0)]  # 4: under 20 MPG
+    votes = pd.DataFrame({"award": ["DPOY"], "PLAYER_ID": [1], "SEASON_START": [2022],
+                          "award_share": [0.9], "won": [True]})
+    t = dpoy_table(pd.DataFrame(rows), votes).set_index("PLAYER_ID")
+    assert set(t.index) == {1, 2, 3}
+    assert t.loc[1, "BLK_PG"] == pytest.approx(3.0) and t.loc[1, "won"]
+    assert set(DPOY_FEATURES) <= set(t.columns)
+    # all three teams are top-10 defences here, so the baseline is blocks + steals
+    assert dpoy_baseline(t).idxmax() == 1

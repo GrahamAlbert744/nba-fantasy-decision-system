@@ -18,6 +18,8 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 - `2026-12-13_backtest_roy_model.py`: Rookie of the Year backtest (season splits, PPG baseline) and the current-season race → `data/outputs/roy/`
 - `2026-12-13_backtest_mip_model.py`: Most Improved Player backtest (season splits, points-jump baseline, breakout-label ablation) and the current race → `data/outputs/mip/`
 - `2026-12-13_backtest_mvp_model.py`: MVP backtest (season splits, best-PIE baselines, team and prior-vote ablations) and the current race → `data/outputs/mvp/`
+- `2026-12-14_backtest_dpoy_model.py`: DPOY backtest (season splits, blocks + steals baselines, team-defence and prior-vote ablations) and the current race → `data/outputs/dpoy/`
+- `2026-12-19_page_to_db_json.py`: wraps the dashboard page as the `{"text": ...}` document the dashboard stores, for upload
 - `2026-12-14_export_lab_dashboard.py`: exports the analytics results as `{rows, meta}` JSON for the lab dashboard → `data/outputs/dashboard/`
 - `2026-12-14_check_dashboard_js.py`: syntax-checks a dashboard page's scripts with Node
 - `2026-12-12_pull_player_game_logs.py`: every regular-season player-game, 1996-97 onward (LeagueGameLog) → `data/processed/player_games.parquet`

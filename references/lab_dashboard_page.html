@@ -45,7 +45,8 @@
   <h1 id="title">NBA analytics lab</h1>
   <p class="lab-lede" id="takeaway">Leave one season out, the award models name the real winner in
     <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MVP logit" class="dash-skeleton">—</b> of MVP seasons,
-    <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY logit" class="dash-skeleton">—</b> of Rookie of the Year seasons and
+    <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY logit" class="dash-skeleton">—</b> of Rookie of the Year seasons,
+    <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY logit" class="dash-skeleton">—</b> of Defensive Player of the Year seasons and
     <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP logit" class="dash-skeleton">—</b> of Most Improved seasons.
     The breakout model beats an age-only guess in
     <b data-draw="cell" data-fmt="int" data-source="h1_metrics" data-field="seasons_beating_baseline_auc" data-where="model=logistic_v2" class="dash-skeleton">—</b> of 17 test seasons.</p>
@@ -66,6 +67,7 @@
       <button class="lab-award" data-award-btn="MVP" aria-pressed="true">MVP</button>
       <button class="lab-award" data-award-btn="ROY" aria-pressed="false">Rookie of the Year</button>
       <button class="lab-award" data-award-btn="MIP" aria-pressed="false">Most Improved</button>
+      <button class="lab-award" data-award-btn="DPOY" aria-pressed="false">Defensive Player</button>
     </div>
 
     <div class="award-panel" data-award="MVP" id="award-mvp">
@@ -136,6 +138,29 @@
         <div class="lab-chart" data-draw="rankchart" data-source="award_seasons"></div>
       </div>
     </div>
+
+    <div class="award-panel" data-award="DPOY" id="award-dpoy" hidden>
+      <p>Counting blocks and steals picks the Defensive Player of the Year only <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY baseline_stocks" class="dash-skeleton">—</b> of the time. Adding on-court and team defensive rating, the model names the winner in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY logit" class="dash-skeleton">—</b> and ranked him higher than the rule in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=DPOY" class="dash-skeleton">—</b> seasons, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=DPOY" class="dash-skeleton">—</b> (p = <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=DPOY" class="dash-skeleton">—</b>). Its misses are perimeter defenders the box score can't see: Smart, Leonard, World Peace.</p>
+      <div class="lab-grid">
+        <div class="lab-card" id="dpoy-table" data-embeddable>
+          <h2>How each method did</h2>
+          <div class="lab-scroll"><table data-source="award_summary" data-row-key="key" aria-label="DPOY methods compared">
+            <thead><tr><th data-field="model">Method</th><th class="num" data-field="top1">Picks winner</th><th class="num" data-field="top3">Winner in top 3</th><th class="num" data-field="mean_rank">Mean rank</th><th class="num" data-field="worst_rank">Worst rank</th></tr></thead>
+            <tbody data-draw="sumtable"></tbody>
+          </table></div>
+        </div>
+        <div class="lab-card" id="dpoy-coefs" data-embeddable>
+          <h2>What voters reward</h2>
+          <p class="lab-muted">Logistic weights; for defensive ratings lower is better, so a weight left of zero means a better defence raises the odds.</p>
+          <div class="lab-chart" data-draw="coefchart" data-source="award_coefs"></div>
+        </div>
+      </div>
+      <div class="lab-card" id="dpoy-ranks" data-embeddable>
+        <h2>Where each season's Defensive Player of the Year ranked</h2>
+        <div class="lab-legend"><span><span class="lab-sw" data-sw="0"></span>Logistic model</span><span><span class="lab-sw hollow"></span>Simple rule: most blocks + steals</span><span>Ranks past 12 are drawn at 12.</span></div>
+        <div class="lab-chart" data-draw="rankchart" data-source="award_seasons"></div>
+      </div>
+    </div>
   </section>
 
   <!-- ============ RACES ============ -->
@@ -160,6 +185,13 @@
       <div class="lab-card" id="race-mip" data-award="MIP" data-embeddable>
         <h2>Most Improved</h2>
         <div class="lab-scroll"><table data-source="races" data-row-key="key" aria-label="MIP race">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="win_chance">Win chance</th></tr></thead>
+          <tbody data-draw="racetable"></tbody>
+        </table></div>
+      </div>
+      <div class="lab-card" id="race-dpoy" data-award="DPOY" data-embeddable>
+        <h2>Defensive Player of the Year</h2>
+        <div class="lab-scroll"><table data-source="races" data-row-key="key" aria-label="DPOY race">
           <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="win_chance">Win chance</th></tr></thead>
           <tbody data-draw="racetable"></tbody>
         </table></div>
@@ -264,7 +296,7 @@
     description: "Seasons where the model ranked the real winner higher (better) or lower (worse) than the simple rule, with an exact two-sided sign test (ties dropped).",
     fn: (seasons) => {
       const comb = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = c * (n - k + i) / i; return c; };
-      return ['ROY', 'MIP', 'MVP'].map((award) => {
+      return ['ROY', 'MIP', 'MVP', 'DPOY'].map((award) => {
         const s = seasons.filter((r) => r.award === award);
         const better = s.filter((r) => r.model_rank < r.rule_rank).length;
         const worse = s.filter((r) => r.model_rank > r.rule_rank).length;

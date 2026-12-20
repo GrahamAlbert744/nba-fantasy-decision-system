@@ -25,10 +25,11 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 OUTS = ROOT / "data" / "outputs"
 DEST = OUTS / "dashboard"
-AWARDS = {"ROY": "roy", "MIP": "mip", "MVP": "mvp"}
-AWARD_NAMES = {"ROY": "Rookie of the Year", "MIP": "Most Improved", "MVP": "MVP"}
+AWARDS = {"ROY": "roy", "MIP": "mip", "MVP": "mvp", "DPOY": "dpoy"}
+AWARD_NAMES = {"ROY": "Rookie of the Year", "MIP": "Most Improved", "MVP": "MVP",
+               "DPOY": "Defensive Player of the Year"}
 # The baseline each award's model is compared with (the toughest simple rule tried).
-BASELINE = {"ROY": "baseline", "MIP": "baseline", "MVP": "baseline_pie"}
+BASELINE = {"ROY": "baseline", "MIP": "baseline", "MVP": "baseline_pie", "DPOY": "baseline_stocks"}
 MODEL_LABELS = {
     "baseline": "Simple rule", "baseline_pie": "Simple rule: best PIE",
     "baseline_top3_pie": "Best PIE on a top-3 team", "logit": "Logistic model",
@@ -36,9 +37,10 @@ MODEL_LABELS = {
     "labels_plus_ppg_jump": "Breakout labels + points jump only",
     "logit_no_team": "Logistic, no team success", "logit_no_prev": "Logistic, no prior votes",
     "ridge_share": "Ridge on vote share",
+    "baseline_stocks_top10": "Blocks + steals on a top-10 defence",
 }
 RULES = {"ROY": "Top-scoring rookie with 50+ games", "MIP": "Biggest jump in points per game",
-         "MVP": "Best PIE"}
+         "MVP": "Best PIE", "DPOY": "Most blocks + steals"}
 FEATURES = {
     "PPG": "Points per game", "RPG": "Rebounds per game", "APG": "Assists per game",
     "STOCKS_PG": "Steals + blocks", "MPG": "Minutes per game", "GP_SHARE": "Share of games played",
@@ -52,7 +54,11 @@ FEATURES = {
     "D_WPCT": "Change in team win %", "PPG_N": "Points per game (award season)",
     "GP_SHARE_N": "Share of games played", "YEARS": "Seasons in the league",
     "GAIN_OVER_BEST": "Gain over career best", "BO_new_high": "Breakout: new career high",
-    "BO_skill": "Breakout: skill (per minute)",
+    "BO_skill": "Breakout: skill (per minute)", "BLK_PG": "Blocks per game",
+    "STL_PG": "Steals per game", "DREB_PG": "Defensive rebounds", "DREB_PCT": "Defensive rebound %",
+    "DEF_RATING": "On-court defensive rating", "TEAM_DEF_RATING": "Team defensive rating",
+    "PF_PG": "Fouls per game", "TEAM_DEF_TOP5": "Top-5 defence",
+    "PREV_DPOY_SHARE": "Last season's DPOY vote share", "PREV_DPOY_WON": "Won DPOY last season",
 }
 DEFS = {"production": "Production", "new_high": "New career high", "skill": "Skill",
         "impact": "Impact"}
@@ -123,6 +129,9 @@ def award_tables() -> dict[str, pd.DataFrame]:
         if code == "MIP":
             r["line"] = r.apply(lambda x: f"{x.PPG:.1f} → {x.PPG_N:.1f} pts, "
                                           f"{x.MPG:.0f} → {x.MPG_N:.0f} min", axis=1)
+        elif code == "DPOY":
+            r["line"] = r.apply(lambda x: f"{x.BLK_PG:.1f} blk, {x.STL_PG:.1f} stl, "
+                                          f"def rating {x.DEF_RATING:.1f}", axis=1)
         else:
             r["line"] = r.apply(lambda x: f"{x.PPG:.1f} pts, {x.RPG:.1f} reb, {x.APG:.1f} ast, "
                                           f"{int(x.GP)} games", axis=1)
