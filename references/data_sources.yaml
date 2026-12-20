@@ -113,8 +113,26 @@ numbers:
     what: scores, injuries, news headlines; site.api.espn.com endpoints serve JSON for news, scoreboard and injuries
     access: api_unofficial
     verdict: use
-    notes: No RSS link is visible on the hub. Use the JSON news endpoint for headlines and blurbs, lightly. Disney ToS not yet read.
-    checked: 2026-12-09
+    notes: >
+      No RSS link is visible on the hub, but https://www.espn.com/espn/rss/nba/news answers
+      (2026-12-20: 17 items, about a day of stories, each with a dc:creator author name, so
+      writers such as Shams Charania can be tracked). The feed is short, so a newsletter must
+      pull it often or miss items. Keep headlines, authors, links and blurbs only, never full
+      article text. Disney ToS not yet read. Adrian Wojnarowski retired from ESPN in 2024;
+      Shams Charania holds his role there. Shams posts scoops first on X, which has no free
+      permitted feed.
+    checked: 2026-12-20
+  - name: NBA.com news pages
+    url: https://www.nba.com/news
+    link_from: Graham
+    what: NBA.com news and features
+    access: website
+    verdict: later
+    notes: >
+      No public RSS (2026-12-20: /news/rss.xml returns 403, /rss/nba_rss.xml returns 404,
+      scripts/2026-12-20_probe_news_feeds.py). NBA.com terms rule out a "regularly updated"
+      database without consent, so don't scrape the pages for a recurring newsletter.
+    checked: 2026-12-20
 
 # ---------- Text ----------
 text:
