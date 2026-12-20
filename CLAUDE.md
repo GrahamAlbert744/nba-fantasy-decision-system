@@ -56,7 +56,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Aim 2 v2 (2026-12-20):** fixes written into the method doc before running (`scripts/2026-12-20_compare_era_fixes.py` → `data/outputs/eras_v2/`): cap z at 3, re-standardise each season's composite, MVP-vote ridge weights fitted before 1996-97 only. Re-standardising passes the era-bias check (the v1 tilt came from stats becoming correlated). **Headline score = Full, vote-weighted** (1977-78+; held-out 16 better / 1 worse vs equal weights); **Core, capped + re-standardised** covers all seasons. Jokić top 2 on both; Wembanyama best ever through 22. 98 tests pass.
 
-**Lab dashboard (2026-12-14):** private Artifact https://claude.ai/artifact/XQgbB69bCNxDvqABzGnAdT (award models, 2026-27 races, breakouts, factoids). Refresh: rerun the backtests, then `scripts/2026-12-14_export_lab_dashboard.py` → `data/outputs/dashboard/*.json`, and re-upload those files to the dashboard. Page source: `references/lab_dashboard_page.html` (syntax-check with `scripts/2026-12-14_check_dashboard_js.py`).
+**Lab dashboard (2026-12-14):** private Artifact https://claude.ai/artifact/XQgbB69bCNxDvqABzGnAdT (award models, 2026-27 races, breakouts, stars across eras (added 2026-12-20, from `data/outputs/eras_v2/`), factoids). Refresh: rerun the backtests and `2026-12-20_compare_era_fixes.py`, then `scripts/2026-12-14_export_lab_dashboard.py` → `data/outputs/dashboard/*.json`, and re-upload those files to the dashboard. Page source: `references/lab_dashboard_page.html` (syntax-check with `scripts/2026-12-14_check_dashboard_js.py`).
 
 ## Commands
 

@@ -1,11 +1,12 @@
 """Export the analytics results as small JSON files for the lab dashboard (a private Artifact).
 
-Purpose : one page for all analytics results: breakout definitions and model, the ROY, MIP
-          and MVP award models, the 2026-27 races and the factoids log. Date: 2026-12-14.
+Purpose : one page for all analytics results: breakout definitions and model, the ROY, MIP,
+          MVP and DPOY award models, the 2026-27 races, the stars-across-eras results (v2,
+          added 2026-12-20) and the factoids log. Date: 2026-12-14.
 Design  : reads only derived outputs (never raw NBA.com or Basketball-Reference pages) and
           writes one {rows, meta} JSON per dataset; meta carries this script's own text so
           every number on the page can be traced to code. No NaN in the output.
-Inputs  : data/outputs/{h1,roy,mip,mvp,breakout_defs}/*.csv,
+Inputs  : data/outputs/{h1,roy,mip,mvp,dpoy,breakout_defs,eras_v2}/*.csv,
           data/processed/award_votes.parquet (winner names only), references/factoids.md
 Outputs : data/outputs/dashboard/<dataset>.json (git-ignored)
 Run     : .venv/Scripts/python scripts/2026-12-14_export_lab_dashboard.py
@@ -169,6 +170,49 @@ def breakout_tables() -> dict[str, pd.DataFrame]:
             "breakout_age": g[["key", "age", "definition", "label", "rate"]]}
 
 
+ERA_VARIANTS = {
+    "CORE_V1": "Core, original (v1)", "CORE_C": "Core, capped", "CORE_CR": "Core, capped + re-standardised",
+    "CORE_V": "Core, vote-weighted", "FULL_V1": "Full, original (v1)", "FULL_C": "Full, capped",
+    "FULL_CR": "Full, capped + re-standardised", "FULL_V": "Full, vote-weighted (headline)",
+}
+ERA_STATS = {"PTS36": "Points", "AST36": "Assists", "REB36": "Rebounds", "BLK36": "Blocks",
+             "TOV36": "Avoiding turnovers", "STL36": "Steals", "TSADD36": "Shooting efficiency"}
+
+
+def era_tables() -> dict[str, pd.DataFrame]:
+    """Aim 2 v2 results (scripts/2026-12-20_compare_era_fixes.py) for the Eras tab."""
+    e = OUTS / "eras_v2"
+    c = pd.read_csv(e / "checks.csv")
+    held = pd.read_csv(e / "heldout_votes.csv").set_index("score")
+    c["label"] = c.variant.map(ERA_VARIANTS)
+    c["passes"] = c.passes_bias.map({True: "yes", False: "no"})
+    c["worst"] = c.worst_decade.astype(str) + "s, " + c.max_ratio.round(2).astype(str) + "×"
+    c["heldout"] = c.variant.map({
+        "CORE_V": f"{held.loc['CORE', 'V_better']} better, {held.loc['CORE', 'V_worse']} worse (dropped)",
+        "FULL_V": f"{held.loc['FULL', 'V_better']} better, {held.loc['FULL', 'V_worse']} worse (kept)"}).fillna("")
+    checks = c[["variant", "label", "chi2_p", "worst", "passes", "mvp_top3", "mvp_seasons", "heldout"]]
+    b = pd.read_csv(e / "era_bias.csv")
+    b = b[b.variant.isin(["CORE_V1", "CORE_CR", "FULL_V"])].copy()
+    b["label"] = b.variant.map(ERA_VARIANTS)
+    b["decade"] = b.DECADE.astype(str) + "s"
+    b["key"] = b.variant + " " + b.decade
+    bias = b[["key", "variant", "label", "decade", "DECADE", "ratio", "top_count", "pool_share"]]
+    peaks = []
+    for v in ["FULL_V", "CORE_CR"]:
+        p = pd.read_csv(e / f"peaks_{v.lower()}.csv").head(20).copy()
+        p.insert(0, "rank", range(1, len(p) + 1))
+        p["years"] = p.PEAK_START.map(season_label) + " to " + (p.PEAK_START + 2).map(season_label)
+        p["variant"], p["key"] = v, v + " " + p["rank"].astype(str)
+        peaks.append(p[["key", "variant", "rank", "PLAYER", "PEAK", "years"]].rename(
+            columns={"PLAYER": "player", "PEAK": "peak"}))
+    t = pd.read_csv(e / "todays_stars.csv").rename(columns=str.lower)
+    t = t[["player", "age", "peak", "rank_at_age", "of", "ahead"]]
+    w = pd.read_csv(e / "weights.csv").set_index("score").loc["FULL"].dropna()
+    weights = pd.DataFrame({"stat": w.index, "label": w.index.map(ERA_STATS), "weight": w.values})
+    return {"era_checks": checks, "era_bias": bias, "era_peaks": pd.concat(peaks),
+            "era_today": t, "era_weights": weights.sort_values("weight", ascending=False)}
+
+
 def factoids() -> pd.DataFrame:
     rows = []
     for line in (ROOT / "references" / "factoids.md").read_text(encoding="utf-8").splitlines():
@@ -187,7 +231,7 @@ def main() -> None:
     args = ap.parse_args()
     args.dest.mkdir(parents=True, exist_ok=True)
     code = Path(__file__).read_text(encoding="utf-8")
-    tables = {**award_tables(), **breakout_tables(), "factoids": factoids()}
+    tables = {**award_tables(), **breakout_tables(), **era_tables(), "factoids": factoids()}
     now = datetime.now(UTC).isoformat(timespec="seconds")
     for name, df in tables.items():
         meta = [{"label": Path(__file__).name, "value": code, "type": "code", "lang": "python"},
