@@ -41,6 +41,10 @@ numbers:
       2026-12-09 LeagueDashPlayerStats (base + advanced, 1996-97 onward, 62 calls);
       2026-12-12 LeagueGameLog player mode (31 calls, 744,294 player-games). No blocks from
       the home IP at a 1 s delay.
+      2026-12-19 LeagueLeaders (Totals, regular season) 1951-52 to 2026-27: 76 calls, 25,053
+      player-seasons, the history before 1996-97 for Aim 2 (nba_api marks the endpoint
+      deprecated, but it still answers). Steals/blocks from 1973-74, turnovers from 1977-78.
+      PlayerCareerStats for 139 pre-1996 stars (ages). 1 s / 0.8 s delays, no blocks.
   - name: Basketball-Reference
     url: https://www.basketball-reference.com/
     link_from: Graham

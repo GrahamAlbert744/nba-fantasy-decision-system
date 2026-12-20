@@ -50,7 +50,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **MVP model (2026-12-13):** `mvp_table()` (25+ MPG, half a season, 65-game rule from 2023-24) + `scripts/2026-12-13_backtest_mvp_model.py` → `data/outputs/mvp/`; write-up `references/mvp_model.md`. Logistic picks 70 % of winners (top-3 90 %) leave-one-season-out vs 67 % for best PIE (10 better, 3 worse, p = 0.09). Team win % and PIE carry the vote; last year's winner is marked down.
 
-**DPOY model (2026-12-14):** `dpoy_table()` + `team_defense()` (minutes-weighted on-court DEF_RATING per team) + `scripts/2026-12-14_backtest_dpoy_model.py` → `data/outputs/dpoy/`; write-up `references/dpoy_model.md`. Logistic picks 60 % of winners (top-3 77 %) leave-one-season-out vs 30 % for most blocks + steals (19 better, 3 worse, p = 0.001) and 40 % for blocks + steals on a top-10 defence (p = 0.012). Misses are perimeter defenders. **The 65-game rule is applied leniently at 62 games** (`MVP_GAMES_RULE_MIN`) for all award tables: the strict cut dropped Wembanyama's 64-game 2025-26 DPOY. Next: Aim 2 (cross-era star comparison). 87 tests pass.
+**DPOY model (2026-12-14):** `dpoy_table()` + `team_defense()` (minutes-weighted on-court DEF_RATING per team) + `scripts/2026-12-14_backtest_dpoy_model.py` → `data/outputs/dpoy/`; write-up `references/dpoy_model.md`. Logistic picks 60 % of winners (top-3 77 %) leave-one-season-out vs 30 % for most blocks + steals (19 better, 3 worse, p = 0.001) and 40 % for blocks + steals on a top-10 defence (p = 0.012). Misses are perimeter defenders. **The 65-game rule is applied leniently at 62 games** (`MVP_GAMES_RULE_MIN`) for all award tables: the strict cut dropped Wembanyama's 64-game 2025-26 DPOY. 
+
+**Aim 2, stars across eras (2026-12-19):** NBA.com player totals 1951-52 → now (`league_player_seasons.parquet`, 25,053 rows; Basketball-Reference terms rule out a bulk pull) + ages for 139 pre-1996 stars. `eras.py` scores each season against its rotation pool (top 8 × teams by minutes) two ways, z-scores and translation to 2025-26; method fixed in `references/era_comparison_method.md`, results in `references/era_comparison.md`. The two adjustments agree (rank corr 0.94), but **the era-bias check fails**: the 2020s hold about twice their share of the top-100 seasons, so rankings show dominance over peers, not "best ever". Core score (pts/reb/ast/efficiency) is the headline; the full score lets shot-blockers swamp it. Award votes now go back to 1955-56 (1967-68 to 1975-76 MVP pages not parsed: two tables). 95 tests pass.
 
 **Lab dashboard (2026-12-14):** private Artifact https://claude.ai/artifact/XQgbB69bCNxDvqABzGnAdT (award models, 2026-27 races, breakouts, factoids). Refresh: rerun the backtests, then `scripts/2026-12-14_export_lab_dashboard.py` → `data/outputs/dashboard/*.json`, and re-upload those files to the dashboard. Page source: `references/lab_dashboard_page.html` (syntax-check with `scripts/2026-12-14_check_dashboard_js.py`).
 
@@ -72,6 +74,9 @@ The environment is the repo's `.venv` (Python 3.14, `requirements.txt`; created 
 .venv\Scripts\python scripts\2026-12-13_backtest_mvp_model.py                # MVP backtest + current race -> data/outputs/mvp/
 .venv\Scripts\python scripts\2026-12-14_backtest_dpoy_model.py               # DPOY backtest + current race -> data/outputs/dpoy/
 .venv\Scripts\python scripts\2026-12-14_export_lab_dashboard.py              # dashboard JSON -> data/outputs/dashboard/
+.venv\Scripts\python scripts\2026-12-19_pull_league_history.py --start 1951  # cached; NBA.com player totals 1951-52 -> now
+.venv\Scripts\python scripts\2026-12-19_pull_star_ages.py                    # cached; ages of pre-1996 stars
+.venv\Scripts\python scripts\2026-12-19_compare_eras.py                      # Aim 2 scores, checks, today's stars -> data/outputs/eras/
 pytest tests/test_waiver.py -k <name>    # single test
 python scripts/run_waiver_analysis.py --run-mode sample --punt-strategy balanced
 python scripts/rank_points_draft_board.py --run-mode sample   # points league; live mode refuses MOCK data

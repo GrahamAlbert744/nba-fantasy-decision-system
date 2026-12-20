@@ -20,6 +20,11 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 - `2026-12-13_backtest_mvp_model.py`: MVP backtest (season splits, best-PIE baselines, team and prior-vote ablations) and the current race → `data/outputs/mvp/`
 - `2026-12-14_backtest_dpoy_model.py`: DPOY backtest (season splits, blocks + steals baselines, team-defence and prior-vote ablations) and the current race → `data/outputs/dpoy/`
 - `2026-12-19_page_to_db_json.py`: wraps the dashboard page as the `{"text": ...}` document the dashboard stores, for upload
+- `2026-12-19_pull_league_history.py`: NBA.com player totals 1951-52 → now (leagueleaders), cached → `league_player_seasons.parquet`
+- `2026-12-19_pull_star_ages.py`: ages of pre-1996 stars (playercareerstats), cached → `star_ages.parquet`
+- `2026-12-19_compare_eras.py`: Aim 2 era-adjusted scores, era-bias and MVP checks, today's stars at the same age → `data/outputs/eras/`
+- `2026-12-19_probe_nba_history_endpoints.py`: one-off check that NBA.com has pre-1996 seasons
+- `2026-12-19_check_award_backtests_unchanged.sh`: reruns the four award backtests and diffs their summaries
 - `2026-12-14_export_lab_dashboard.py`: exports the analytics results as `{rows, meta}` JSON for the lab dashboard → `data/outputs/dashboard/`
 - `2026-12-14_check_dashboard_js.py`: syntax-checks a dashboard page's scripts with Node
 - `2026-12-12_pull_player_game_logs.py`: every regular-season player-game, 1996-97 onward (LeagueGameLog) → `data/processed/player_games.parquet`

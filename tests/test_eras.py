@@ -1,0 +1,104 @@
+"""Tests for the era-adjusted scores (Aim 2)."""
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+
+from nba_fantasy.eras import (add_rates, dominance, era_bias, peaks, season_pool, through_age,
+                              translate)
+
+
+def _player(season, pid, team, mins, pts, gp=80, reb=200, ast=100, fga=None, fta=50,
+            stl=40, blk=20, tov=60):
+    fga = fga if fga is not None else pts * 0.45
+    return {"SEASON_START": season, "PLAYER_ID": pid, "PLAYER": f"P{pid}", "TEAM_ID": team,
+            "GP": gp, "MIN": mins, "PTS": pts, "REB": reb, "AST": ast, "FGA": fga, "FTA": fta,
+            "STL": stl, "BLK": blk, "TOV": tov}
+
+
+def _league(season, scale=1.0, star_pts=2000):
+    """Two teams, five players each; player 1 is a star. scale multiplies every stat."""
+    rows = []
+    for i in range(10):
+        pts = star_pts if i == 0 else 600 + 40 * i
+        reb, ast = (500, 300) if i == 0 else (200 + 5 * i, 100 + 3 * i)
+        rows.append(_player(season, season * 100 + i, i % 2, 2000 - 10 * i, pts * scale,
+                            reb=reb * scale, ast=ast * scale,
+                            fga=pts * 0.45 * scale, fta=50 * scale))
+    return rows
+
+
+def test_add_rates_per36_and_ts():
+    d = add_rates(pd.DataFrame([_player(2000, 1, 0, 1800, 1000, fga=800, fta=250)]))
+    assert d["PTS36"].iloc[0] == pytest.approx(20.0)
+    assert d["TS_PCT"].iloc[0] == pytest.approx(1000 / (2 * (800 + 0.44 * 250)))
+
+
+def test_season_pool_scales_with_teams_and_season_length():
+    rows = _league(2000)
+    rows.append(_player(2000, 99, 0, 100, 50))  # too few minutes
+    d = pd.DataFrame(rows)
+    pool = season_pool(d, per_team=4)
+    assert pool.sum() == 8  # 4 per team x 2 teams
+    assert not pool[d["PLAYER_ID"] == 99].any()
+    # 318-333 minutes: under the 500 floor of a full season, over the 250 floor of half a season
+    low = d.assign(MIN=d["MIN"] / 6)
+    assert season_pool(low, per_team=8, min_minutes=500).sum() == 0
+    assert season_pool(low.assign(GP=41), per_team=8, min_minutes=500).sum() == 10
+
+
+def test_dominance_is_era_invariant_to_scaling():
+    """The same league with every stat doubled (a faster era) gives the same z-scores."""
+    d = add_rates(pd.DataFrame(_league(1990) + _league(2020, scale=2.0)))
+    out = dominance(d, season_pool(d))
+    a = out[out.SEASON_START == 1990]["CORE_Z"].to_numpy()
+    b = out[out.SEASON_START == 2020]["CORE_Z"].to_numpy()
+    assert a == pytest.approx(b)
+    assert out.loc[out.SEASON_START == 1990, "CORE_Z"].idxmax() == 0  # the star is top
+
+
+def test_full_score_only_from_1977_and_turnovers_count_against():
+    d = add_rates(pd.DataFrame(_league(1970) + _league(1980)))
+    out = dominance(d, season_pool(d))
+    assert out.loc[out.SEASON_START == 1970, "FULL_Z"].isna().all()
+    assert out.loc[out.SEASON_START == 1980, "FULL_Z"].notna().all()
+    rows = _league(1990)
+    rows[1]["TOV"] = 300  # one player turns it over far more
+    d2 = add_rates(pd.DataFrame(rows))
+    o2 = dominance(d2, season_pool(d2))
+    assert (o2.loc[1, "FULL_Z"] - o2.loc[1, "CORE_Z"]) < (o2.loc[2, "FULL_Z"] - o2.loc[2, "CORE_Z"])
+
+
+def test_translate_reference_season_matches_dominance_and_scaling_cancels():
+    d = add_rates(pd.DataFrame(_league(1990) + _league(2020, scale=2.0)))
+    out = translate(dominance(d, season_pool(d)), ref_season=2020)
+    ref = out[out.SEASON_START == 2020]
+    assert ref["CORE_T"].to_numpy() == pytest.approx(ref["CORE_Z"].to_numpy())
+    old = out[out.SEASON_START == 1990]["CORE_T"].to_numpy()
+    assert old == pytest.approx(ref["CORE_T"].to_numpy())
+
+
+def test_peaks_uses_consecutive_window_and_flags_short_careers():
+    d = pd.DataFrame({"PLAYER_ID": [1] * 5 + [2] * 2, "PLAYER": ["A"] * 5 + ["B"] * 2,
+                      "SEASON_START": [1, 2, 3, 4, 5, 1, 2], "IN_POOL": True,
+                      "S": [1.0, 9.0, 0.0, 6.0, 6.0, 4.0, 5.0]})
+    p = peaks(d, "S").set_index("PLAYER")
+    assert p.loc["A", "PEAK"] == pytest.approx(5.0)  # best window 9+0+6 = 15/3
+    assert p.loc["A", "PEAK_START"] == 2
+    assert p.loc["B", "PARTIAL"] and p.loc["B", "PEAK"] == pytest.approx(4.5)
+
+
+def test_era_bias_flags_a_decade_with_all_the_top_seasons():
+    d = pd.DataFrame({"SEASON_START": [1960] * 50 + [2000] * 50, "IN_POOL": True,
+                      "S": [10.0] * 50 + [0.0] * 50})
+    t, p = era_bias(d, "S", top=20)
+    t = t.set_index("DECADE")
+    assert t.loc[1960, "ratio"] == pytest.approx(2.0)
+    assert p < 0.01
+
+
+def test_through_age_keeps_seasons_up_to_age():
+    d = pd.DataFrame({"PLAYER_ID": [1, 1, 1], "PLAYER": "A", "AGE": [22, 24, 27],
+                      "IN_POOL": True, "S": [1.0, 3.0, 10.0]})
+    r = through_age(d, "S", 24).iloc[0]
+    assert r["MEAN"] == pytest.approx(2.0) and r["SEASONS"] == 2
