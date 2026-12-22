@@ -212,7 +212,7 @@ def era_tables() -> dict[str, pd.DataFrame]:
         peaks.append(p[["key", "variant", "rank", "PLAYER", "PEAK", "years"]].rename(
             columns={"PLAYER": "player", "PEAK": "peak"}))
     t = pd.read_csv(e / "todays_stars.csv").rename(columns=str.lower)
-    t = t[["player", "age", "peak", "rank_at_age", "of", "ahead"]]
+    t = t[["player", "age", "peak", "rank_at_age", "of", "ahead", "so_far", "gp_so_far"]]
     w = pd.read_csv(e / "weights.csv").set_index("score").loc["FULL"].dropna()
     weights = pd.DataFrame({"stat": w.index, "label": w.index.map(ERA_STATS), "weight": w.values})
     return {"era_checks": checks, "era_bias": bias, "era_peaks": pd.concat(peaks),

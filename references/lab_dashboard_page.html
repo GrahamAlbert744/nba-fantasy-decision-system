@@ -240,7 +240,7 @@
   <!-- ============ ERAS ============ -->
   <section class="lab-section" id="eras" role="tabpanel" hidden>
     <h2>Today's stars against past stars</h2>
-    <p>Each season, every player is measured against that season's rotation (the top 8 per team by minutes), per 36 minutes, so pace, scoring level and league size drop out. The first version still favoured recent seasons (the 2020s held <b data-draw="cell" data-fmt="x" data-source="era_bias" data-field="ratio" data-where="key=CORE_V1 2020s" class="dash-skeleton">—</b> their fair share of the all-time top 100). Putting each season's total back on the same scale fixed that: <b data-draw="cell" data-fmt="x" data-source="era_bias" data-field="ratio" data-where="key=CORE_CR 2020s" class="dash-skeleton">—</b>. The headline score also weights each stat by how much it moved MVP voting before 1996, and on later seasons it puts the real MVP in its season's top 3 <b data-draw="cell" data-fmt="pct" data-source="era_checks" data-field="mvp_top3" data-where="variant=FULL_V" class="dash-skeleton">—</b> of the time.</p>
+    <p>Each season, every player is measured against that season's rotation (the top 8 per team by minutes), per 36 minutes, so pace, scoring level and league size drop out. The first version still favoured recent seasons (the 2020s held <b data-draw="cell" data-fmt="x" data-source="era_bias" data-field="ratio" data-where="key=CORE_V1 2020s" class="dash-skeleton">—</b> their fair share of the all-time top 100). Putting each season's total back on the same scale fixed that: <b data-draw="cell" data-fmt="x" data-source="era_bias" data-field="ratio" data-where="key=CORE_CR 2020s" class="dash-skeleton">—</b>. The headline score also weights each stat by how much it moved MVP voting before 1996. Across all voted seasons it puts the real MVP in its season's top 3 <b data-draw="cell" data-fmt="pct" data-source="era_checks" data-field="mvp_top3" data-where="variant=FULL_V" class="dash-skeleton">—</b> of the time, a figure that includes the seasons the weights were fitted on; the fair test is on 1996-97 onward, where it ranked the winner higher than equal weights in 16 seasons and lower in 1. Rankings use complete seasons only, through 2025-26.</p>
     <div class="lab-grid">
       <div class="lab-card" id="era-peaks-headline" data-embeddable>
         <h2>Best 3-season peaks, headline score</h2>
@@ -261,9 +261,9 @@
     </div>
     <div class="lab-card" id="era-today" data-embeddable>
       <h2>Today's stars, compared at the same age</h2>
-      <p class="lab-muted">Top 12 of 2025-26 on the headline score. Each player's peak up to his current age, ranked against every player's peak up to that same age.</p>
+      <p class="lab-muted">Top 12 of 2025-26 on the headline score. Each player's peak up to his 2025-26 age, ranked against every player's peak up to that same age, on complete seasons only. "2026-27 so far" is this season's score after about 25 games: shown for interest, not ranked (corrected 2026-12-21; the first version let this partial season into the ranks).</p>
       <div class="lab-scroll"><table data-source="era_today" data-row-key="player" aria-label="Today's stars at the same age">
-        <thead><tr><th data-field="player">Player</th><th class="num" data-field="age">Age</th><th class="num" data-field="rank_at_age">Rank at that age</th><th class="num" data-field="of">Of</th><th data-field="ahead">Ahead of him</th></tr></thead>
+        <thead><tr><th data-field="player">Player</th><th class="num" data-field="age">Age</th><th class="num" data-field="rank_at_age">Rank at that age</th><th class="num" data-field="of">Of</th><th data-field="ahead">Ahead of him</th><th class="num" data-field="so_far">2026-27 so far</th></tr></thead>
         <tbody data-draw="todaytable"></tbody>
       </table></div>
     </div>
@@ -542,7 +542,8 @@
       const tr = document.createElement('tr');
       tr.dataset.key = r.player;
       if (r.rank_at_age <= 3) tr.className = 'lab-strong';
-      tr.append(td(r.player), td(FMT.int(r.age), 'num'), td(FMT.int(r.rank_at_age), 'num'), td(d3.format(',')(r.of), 'num'), td(r.ahead || '—'));
+      const soFar = r.so_far == null ? '—' : `${FMT.two(r.so_far)} (${FMT.int(r.gp_so_far)} g)`;
+      tr.append(td(r.player), td(FMT.int(r.age), 'num'), td(FMT.int(r.rank_at_age), 'num'), td(d3.format(',')(r.of), 'num'), td(r.ahead || '—'), td(soFar, 'num'));
       return tr;
     }));
   });

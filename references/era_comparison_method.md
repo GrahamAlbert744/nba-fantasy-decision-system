@@ -28,6 +28,12 @@ scoring level, league size and rules are taken out?
   450 players including deep bench.
 - Players need **500+ minutes** to be in the pool at all.
 - The season under way (2026-27) is included, flagged as partial.
+  **Changed 2026-12-21 (independent review):** it is now kept out of the era-bias check,
+  the peaks and the same-age ranks (`through_season` in `eras.py`, `LAST_COMPLETE` in the
+  v2 script) and shown only as an unranked "so far" score. Reason: a 25-game per-36 line
+  is too noisy to rank against full careers, and it was deciding a headline. This is a
+  correction of an oversight, not a change made to improve a result: it lowered the most
+  quoted claim.
 
 ## What is measured: two era adjustments
 

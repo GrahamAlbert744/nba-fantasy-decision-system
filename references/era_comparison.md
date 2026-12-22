@@ -9,6 +9,16 @@
 
 ## v2 (2026-12-20): the fixed score passes the era-bias check
 
+> **Correction (2026-12-21, after an independent review):** the first v2 run let the
+> season under way (2026-27, about 25 games) into the bias check, the peaks and the
+> same-age ranks. A quarter-season per-36 line is too noisy to rank against full careers,
+> and it was carrying one headline: Wembanyama's 27-game 2026-27 score (4.31) made his
+> peak 3.44, #10 all-time and "1st through age 22". On complete seasons only (through
+> 2025-26) his peak is 2.75, about 30th, and he is **3rd** through 22, behind Shaquille
+> O'Neal and Magic Johnson. The tables below are the corrected run; the headline variant,
+> the all-history top 15 and Jokić's place did not change. The 2026-27 season now appears
+> only as a "so far" column, unranked.
+
 Three fixes, written into `era_comparison_method.md` before running
 (`scripts/2026-12-20_compare_era_fixes.py` → `data/outputs/eras_v2/`): cap each stat's
 z-score at 3 (C), re-standardise each season's composite (R), and weight the stats by how
@@ -16,16 +26,24 @@ well they predicted MVP voting **before 1996-97** (V).
 
 | Variant | χ² p | Worst decade (× its share) | Passes bias check | MVP winner in top 3 |
 |---|---|---|---|---|
-| Core, v1 | < 0.001 | 2020s, 2.10 | no | 69 % (62 seasons) |
-| Core, capped (C) | < 0.001 | 1960s, 2.14 | no | 69 % |
-| **Core, C + R** | 0.07 | 1960s, 1.81 | **yes** | 69 % |
-| Core, vote weights (V) | 0.03 | 1960s, 1.97 | yes | 69 % (but fails its held-out test) |
-| Full, v1 | 0.001 | 2020s, 1.92 | no | 57 % (49 seasons) |
-| Full, C | 0.04 | 2020s, 1.65 | yes | 57 % |
-| Full, C + R | 0.28 | 1990s, 1.39 | yes | 57 % |
-| **Full, V** | 0.15 | 1990s, 1.44 | **yes** | **71 %** |
+| Core, v1 | < 0.001 | 2020s, 2.03 | no | 69 % (62 seasons) |
+| Core, capped (C) | < 0.001 | 2020s, 2.13 | no | 69 % |
+| **Core, C + R** | 0.06 | 1960s, 1.78 | **yes** | 69 % |
+| Core, vote weights (V) | 0.02 | 1960s, 2.10 | no (and fails its held-out test) | 69 % |
+| Full, v1 | < 0.001 | 2020s, 2.04 | no | 57 % (49 seasons) |
+| Full, C | 0.02 | 2020s, 1.74 | yes | 57 % |
+| Full, C + R | 0.33 | 1990s, 1.36 | yes | 57 % |
+| **Full, V** | 0.12 | 1990s, 1.46 | **yes** | **71 %** |
 
-- **Re-standardising fixed the era bias.** The 2020s drop from 2.1× to 1.3× their share of
+The MVP top-3 rates cover every voted season, including the pre-1996 seasons the vote
+weights were fitted on, so the 71 % flatters Full, V; the fair comparison is the held-out
+test below. The bias check is also gentler than it looks: re-standardising gives every
+season the same mean and spread, so passing it partly reflects that choice (it assumes
+talent is spread the same way in every era), and the same players fill many of the top-100
+seasons, which the chi-square treats as independent. Read "passes" as "no decade stands
+out", not as proof the score is era-neutral.
+
+- **Re-standardising fixed the era bias.** The 2020s drop from 2.0× to 1.3× their share of
   the top-100 seasons. Re-standardising is a straight-line change within each season, so it
   can't change who ranks where *inside* a season (the MVP column doesn't move). It only
   changes how seasons compare with each other. Most of v1's tilt toward recent seasons came
@@ -56,26 +74,30 @@ well they predicted MVP voting **before 1996-97** (V).
 | 7 | Kevin Garnett (2002-05) | 3.67 | Michael Jordan (1988-91) | 3.47 |
 | 8 | Giannis Antetokounmpo (2019-22) | 3.59 | Kevin Durant (2012-15) | 3.46 |
 | 9 | Hakeem Olajuwon (1992-95) | 3.58 | Stephen Curry (2013-16) | 3.43 |
-| 10 | Victor Wembanyama (2024-27) | 3.44 | Wilt Chamberlain (1965-68) | 3.43 |
+| 10 | Karl Malone (1995-98) | 3.40 | Wilt Chamberlain (1965-68) | 3.43 |
 
 Scores are now in standard deviations above the season's average rotation player. Jordan
-moves from 16th (v1) to 3rd on the headline score; Curry falls from 3rd to 22nd, because
+moves from 16th (v1) to 3rd on the headline score; Curry falls from 3rd to 21st, because
 the vote weights value his efficiency least. Jokić is in the top 2 on both scores.
 
 ### Today's stars at the same age, headline score (Full, V)
 
-| Player | Age | Rank at that age | Ahead of him |
-|---|---|---|---|
-| Victor Wembanyama | 22 | **1st** of 293 | none |
-| Nikola Jokić | 31 | **2nd** of 1,130 | David Robinson |
-| Joel Embiid | 32 | 12th | Robinson, Jokić, Jordan, O'Neal, Abdul-Jabbar… |
-| Shai Gilgeous-Alexander | 28 | 15th | Jordan, James, O'Neal, Jokić, Robinson… |
-| Luka Dončić | 27 | 18th | Jordan, James, O'Neal, Antetokounmpo, Robinson… |
+Complete seasons through 2025-26; age is the player's age in 2025-26. "So far" is his
+2026-27 score after about 25 games, shown for interest and not ranked.
 
-**Verdict v2:** with the era bias removed, today's two best players still rank with the
-greatest: Jokić's peak is 2nd of all time on the headline score (1st on the core score),
-and no one has been better than Wembanyama through age 22. The rest of today's stars are
-very good but not yet historic. What still isn't measured: defence beyond steals and
+| Player | Age | Rank at that age | Ahead of him | 2026-27 so far |
+|---|---|---|---|---|
+| Nikola Jokić | 31 | **2nd** of 1,093 | David Robinson | 2.63 (25 games) |
+| Victor Wembanyama | 22 | **3rd** of 279 | O'Neal, Magic Johnson | 4.31 (27 games) |
+| Shai Gilgeous-Alexander | 27 | 10th | Jordan, James, O'Neal, Antetokounmpo, Robinson… | 1.73 |
+| Joel Embiid | 32 | 11th | Robinson, Jokić, Jordan, O'Neal, Abdul-Jabbar… | 1.22 |
+| Luka Dončić | 27 | 17th | Jordan, James, O'Neal, Antetokounmpo, Robinson… | 2.56 |
+
+**Verdict v2:** with the era bias removed, Jokić still ranks with the greatest: his peak is
+2nd of all time on the headline score (1st on the core score). Wembanyama is 3rd through
+age 22 on complete seasons, and his start to 2026-27 is the best single-season pace on the
+board, but a quarter-season can't carry an all-time claim; check again after the season.
+The rest of today's stars are very good but not yet historic. What still isn't measured: defence beyond steals and
 blocks, playoffs, and team context.
 
 ---
@@ -153,7 +175,8 @@ rewards rebounds and assists as much as points. Larry Bird is 28th, Tim Duncan 3
 
 ## Today's stars, compared at the same age (core score)
 
-Peak through the player's current age, ranked against every player at that age:
+Peak through the player's current age, ranked against every player at that age. (v1 counted
+the partial 2026-27 season; see the correction at the top. Superseded by v2.)
 
 | Player | Age | Rank at that age | Ahead of him |
 |---|---|---|---|

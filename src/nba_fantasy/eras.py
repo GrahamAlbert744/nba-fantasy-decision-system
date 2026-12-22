@@ -176,13 +176,25 @@ def translate(df: pd.DataFrame, ref_season: int, cap: float | None = None) -> pd
     return d
 
 
-def peaks(df: pd.DataFrame, col: str, k: int = 3, min_k: int = 2) -> pd.DataFrame:
+def complete(df: pd.DataFrame, through_season: int | None) -> pd.DataFrame:
+    """Rows up to and including `through_season` (None keeps all).
+
+    Used to keep a season still under way out of peaks, ranks and the era-bias check: a
+    quarter-season per-36 line is too noisy to rank against full careers (review 2026-12-21).
+    """
+    return df if through_season is None else df[df["SEASON_START"] <= through_season]
+
+
+def peaks(df: pd.DataFrame, col: str, k: int = 3, min_k: int = 2,
+          through_season: int | None = None) -> pd.DataFrame:
     """Each player's best mean over k consecutive seasons of his career (pool seasons only).
 
     Players with fewer than k seasons but at least min_k use all of them (PARTIAL=True).
-    Returns PLAYER_ID, PLAYER, PEAK, PEAK_START, N_SEASONS, PARTIAL.
+    Seasons after `through_season` are ignored. Returns PLAYER_ID, PLAYER, PEAK, PEAK_START,
+    N_SEASONS, PARTIAL.
     """
     rows = []
+    df = complete(df, through_season)
     d = df[df["IN_POOL"] & df[col].notna()].sort_values("SEASON_START")
     for pid, g in d.groupby("PLAYER_ID"):
         vals = g[col].to_numpy()
@@ -198,12 +210,15 @@ def peaks(df: pd.DataFrame, col: str, k: int = 3, min_k: int = 2) -> pd.DataFram
     return pd.DataFrame(rows).sort_values("PEAK", ascending=False).reset_index(drop=True)
 
 
-def era_bias(df: pd.DataFrame, col: str, top: int = 100) -> tuple[pd.DataFrame, float]:
+def era_bias(df: pd.DataFrame, col: str, top: int = 100,
+             through_season: int | None = None) -> tuple[pd.DataFrame, float]:
     """Each decade's share of the top-`top` pool seasons vs its share of pool seasons.
 
     Returns the table (decade, pool_share, top_share, ratio) and the chi-square p-value of
-    the top seasons' decade counts against the pool shares.
+    the top seasons' decade counts against the pool shares. Seasons after
+    `through_season` are ignored.
     """
+    df = complete(df, through_season)
     d = df[df["IN_POOL"] & df[col].notna()].copy()
     d["DECADE"] = d["SEASON_START"] // 10 * 10
     pool = d["DECADE"].value_counts(normalize=True).sort_index()
@@ -214,13 +229,16 @@ def era_bias(df: pd.DataFrame, col: str, top: int = 100) -> tuple[pd.DataFrame, 
     return t.reset_index().rename(columns={"index": "DECADE"}), p
 
 
-def rank_at_age(d: pd.DataFrame, score: str, season: int, n: int) -> pd.DataFrame:
+def rank_at_age(d: pd.DataFrame, score: str, season: int, n: int,
+                through_season: int | None = None) -> pd.DataFrame:
     """For the top n of `season`, peak-through-current-age rank among every player at that age.
 
     Each player's peak (best 3 consecutive pool seasons) is computed using only seasons at or
     below the star's current age, for him and for everyone else with known ages; players
-    with fewer than 2 such seasons are left out.
+    with fewer than 2 such seasons are left out. Seasons after `through_season` count for
+    nobody, and the star's age is his age in the last season that counts.
     """
+    d = complete(d, through_season)
     now = d[(d["SEASON_START"] == season) & d["IN_POOL"]].nlargest(n, score)
     aged = d[d["AGE"].notna()]
     rows = []

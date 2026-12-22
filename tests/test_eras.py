@@ -5,7 +5,8 @@ import pandas as pd
 import pytest
 
 from nba_fantasy.eras import (CORE, FULL, add_rates, component_z, composite, dominance, era_bias,
-                              peaks, season_pool, through_age, translate, vote_weights)
+                              peaks, rank_at_age, season_pool, through_age, translate,
+                              vote_weights)
 
 
 def _player(season, pid, team, mins, pts, gp=80, reb=200, ast=100, fga=None, fta=50,
@@ -95,6 +96,23 @@ def test_era_bias_flags_a_decade_with_all_the_top_seasons():
     t = t.set_index("DECADE")
     assert t.loc[1960, "ratio"] == pytest.approx(2.0)
     assert p < 0.01
+
+
+def test_partial_season_is_left_out_of_peaks_bias_and_rank_at_age():
+    """A hot quarter-season (season 4) must not lift a peak or a same-age rank."""
+    d = pd.DataFrame({"PLAYER_ID": [1, 1, 1, 1, 2, 2, 2], "PLAYER": ["A"] * 4 + ["B"] * 3,
+                      "SEASON_START": [1, 2, 3, 4, 1, 2, 3], "AGE": [20, 21, 22, 22, 20, 21, 22],
+                      "IN_POOL": True, "S": [1.0, 2.0, 3.0, 30.0, 2.0, 3.0, 4.0]})
+    assert peaks(d, "S").set_index("PLAYER").loc["A", "PEAK"] == pytest.approx(35 / 3)
+    done = peaks(d, "S", through_season=3).set_index("PLAYER")
+    assert done.loc["A", "PEAK"] == pytest.approx(2.0)
+    assert done.loc["A", "PEAK_START"] == 1
+    r = rank_at_age(d, "S", season=3, n=2, through_season=3).set_index("PLAYER")
+    assert r.loc["B", "RANK_AT_AGE"] == 1 and r.loc["A", "RANK_AT_AGE"] == 2
+    assert r.loc["A", "AGE"] == 22
+    t, _ = era_bias(d.assign(SEASON_START=d.SEASON_START * 10 + 1960), "S", top=1,
+                    through_season=1990)
+    assert t["top_count"].sum() == 1 and 2000 not in set(t["DECADE"])
 
 
 def test_through_age_keeps_seasons_up_to_age():

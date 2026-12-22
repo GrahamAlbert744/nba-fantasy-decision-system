@@ -34,6 +34,10 @@ OUT = ROOT / "data" / "outputs" / "eras_v2"
 CAP = 3.0
 TRAIN_BEFORE = 1996  # vote weights see only seasons that started before 1996-97
 REF_SEASON = 2025
+# Last complete season. The season under way is kept out of the bias check, peaks and
+# same-age ranks, and shown separately as "so far" (independent review, 2026-12-21: a
+# 27-game 2026-27 line was carrying Wembanyama's "best ever through 22").
+LAST_COMPLETE = 2025
 
 
 def load() -> tuple[pd.DataFrame, pd.DataFrame, dict]:
@@ -88,7 +92,7 @@ def main() -> None:
     ranks = winner_ranks(d, mvp, variants)
     checks, bias_rows, decade_rows = [], [], []
     for v in variants:
-        t, p = era_bias(d, v)
+        t, p = era_bias(d, v, through_season=LAST_COMPLETE)
         bias_rows.append(t.assign(variant=v, chi2_p=p))
         r = ranks[f"R_{v}"].dropna()
         checks.append({"variant": v, "chi2_p": p, "max_ratio": t["ratio"].max(),
@@ -135,14 +139,18 @@ def main() -> None:
         print("\nNo variant passes the era-bias check; headline stays CORE_V1.")
 
     for v in variants:
-        pk = peaks(d, v)
+        pk = peaks(d, v, through_season=LAST_COMPLETE)
         pk.head(100).to_csv(OUT / f"peaks_{v.lower()}.csv", index=False)
-    pk = peaks(d, head)
-    print(f"\nTop {args.top} peaks, {head}:")
+    pk = peaks(d, head, through_season=LAST_COMPLETE)
+    print(f"\nTop {args.top} peaks, {head} (complete seasons through {LAST_COMPLETE}):")
     print(pk.head(args.top)[["PLAYER", "PEAK", "PEAK_START"]].round(2).to_string())
-    ts = rank_at_age(d, head, REF_SEASON, 12)
+    ts = rank_at_age(d, head, REF_SEASON, 12, through_season=LAST_COMPLETE)
+    now = d[(d["SEASON_START"] == LAST_COMPLETE + 1) & d["IN_POOL"]]
+    so_far = now.set_index("PLAYER")[[head, "GP"]].rename(columns={head: "SO_FAR", "GP": "GP_SO_FAR"})
+    ts = ts.join(so_far, on="PLAYER")
     ts.assign(variant=head).to_csv(OUT / "todays_stars.csv", index=False)
-    print(f"\nToday's stars, {head}: peak through current age vs every player at that age")
+    print(f"\nToday's stars, {head}: peak through current age vs every player at that age;"
+          f" SO_FAR = the {LAST_COMPLETE + 1} season under way (not ranked)")
     print(ts.round(2).to_string(index=False))
 
 
