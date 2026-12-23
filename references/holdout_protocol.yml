@@ -1,0 +1,9 @@
+# Which seasons a model may be compared on. Read by src/nba_fantasy/holdout.py; the reasons
+# are in holdout_protocol.md. Seasons are outcome seasons named by their first year
+# (2020 = 2020-21): the award season, or the season a breakout happens in.
+set_on: 2026-12-23
+locked_first: 2020       # 2020-21 ...
+locked_last: 2025        # ... to 2025-26: one look per question, logged in holdout_looks.csv
+prospective_first: 2026  # 2026-27 onward: nobody has seen these outcomes
+register: references/variant_register.csv
+looks: references/holdout_looks.csv

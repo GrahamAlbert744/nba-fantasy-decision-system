@@ -1,5 +1,10 @@
 # Defensive Player of the Year model (Aim 3) — 2026-12-14
 
+> **Testing note (2026-12-23):** sign tests here are two-sided, on all voted seasons, before
+> the holdout protocol. Corrected for the four comparisons tried, the model's
+> edge is p = 0.003 over blocks + steals and p = 0.036 over the top-10-defence rule.
+> New variants are compared on seasons to 2019-20 only: `holdout_protocol.md`.
+
 - **Code:** `dpoy_table()`, `team_defense()`, `dpoy_baseline()` in `src/nba_fantasy/award_models.py`
 - **Run:** `.venv\Scripts\python scripts\2026-12-14_backtest_dpoy_model.py` → `data/outputs/dpoy/`
 - **Data:** NBA.com player seasons; DPOY voting 1996-97 to 2025-26 from Basketball-Reference

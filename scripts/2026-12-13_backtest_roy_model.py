@@ -10,9 +10,12 @@ Design  : candidates are every rookie (first season in the data, 1997-98 onward)
           Models: logistic regression on "won", ridge regression on vote share.
           Ablation: logistic without team win % (W_PCT), to see how much winning matters.
 Inputs  : data/processed/player_seasons.parquet; data/processed/award_votes.parquet
-Outputs : data/outputs/roy/ summary.csv, per_season.csv, coefficients.csv,
+Outputs : data/outputs/roy/{dev,final}/{summary,per_season}.csv; one level up: coefficients.csv,
           race_<season>.csv (current season, "if it ended today"); printed summary
-Run     : .venv/Scripts/python scripts/2026-12-13_backtest_roy_model.py
+Run     : .venv/Scripts/python scripts/2026-12-13_backtest_roy_model.py [--final-look REASON]
+Update  : 2026-12-23. Compares models on development seasons only (to 2019-20);
+          rules in references/holdout_protocol.md. Coefficients and the race still
+          come from a fit on every voted season.
 """
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from nba_fantasy.award_models import (  # noqa: E402
     ROY_FEATURES, ppg_baseline, rookie_table, season_ranks, summarize_ranks)
 from nba_fantasy.awards import link_to_nba  # noqa: E402
+from nba_fantasy.holdout import backtest, report  # noqa: E402
 
 OUT = ROOT / "data" / "outputs" / "roy"
 pd.set_option("display.width", 160)
@@ -49,9 +53,8 @@ MODELS = {
 }
 
 
-def score_split(df: pd.DataFrame, train_seasons, test_seasons) -> pd.DataFrame:
-    tr = df[df.SEASON_START.isin(train_seasons)]
-    te = df[df.SEASON_START.isin(test_seasons)].copy()
+def score(tr: pd.DataFrame, te: pd.DataFrame) -> pd.DataFrame:
+    te = te.copy()
     te["baseline"] = ppg_baseline(te)
     for name, (kind, feats) in MODELS.items():
         te[name] = fit_score(tr, te, kind, feats)
@@ -71,6 +74,8 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--test-seasons", type=int, default=6, help="last N voted seasons held out")
+    ap.add_argument("--final-look", metavar="REASON",
+                    help="use the one look at the locked seasons (holdout_protocol.md)")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
 
@@ -89,30 +94,23 @@ def main() -> None:
     if missing_winner:
         print("  WARNING: seasons whose winner is not in the rookie table:", sorted(missing_winner))
 
-    train_s, test_s = voted[:-args.test_seasons], voted[-args.test_seasons:]
-    s1, p1 = evaluate(score_split(lab, train_s, test_s), "time_80_20")
-    loso = pd.concat([score_split(lab, [s for s in voted if s != t], [t]) for t in voted])
-    s2, p2 = evaluate(loso, "loso")
-    summary = pd.concat([s1, s2])
-    summary.to_csv(OUT / "summary.csv", index=False)
+    summary, p1, p2, scope = backtest(
+        lab, score, evaluate, "ROY", OUT, final_look=args.final_look,
+        test_seasons=args.test_seasons)
     print("\n== Winner's rank among all rookies (1 = model's top pick) ==")
     print(summary.round(3).to_string(index=False))
 
-    pd.concat([p1, p2]).to_csv(OUT / "per_season.csv")
     view = p1[p1.model.isin(["baseline", "logit"])].reset_index().pivot(
         index="SEASON_START", columns="model", values=["winner_rank", "predicted"])
     winners = lab[lab.won].groupby("SEASON_START")["PLAYER_NAME"].agg(" / ".join)
     view[("actual", "winner")] = winners
-    print("\n== Held-out seasons (time split) ==")
+    print("\n== Test seasons (time split) ==")
     print(view.to_string())
 
-    paired = p2.reset_index().pivot_table(index="SEASON_START", columns="model", values="winner_rank")
-    better = (paired["logit"] < paired["baseline"]).sum()
-    worse = (paired["logit"] > paired["baseline"]).sum()
-    print(f"\nLOSO, logit vs baseline: better in {better}, worse in {worse}, "
-          f"tied in {len(paired) - better - worse} seasons")
+    paired = report(p2, [("logit", "baseline"), ("ridge_share", "baseline"),
+                          ("logit_no_winpct", "logit")], "ROY", scope)
     misses = paired[paired["logit"] > 1].join(winners.rename("winner"))
-    print("LOSO seasons the logit's top pick missed:\n", misses[["logit", "baseline", "winner"]].to_string())
+    print("Seasons the logit's top pick missed:\n", misses[["logit", "baseline", "winner"]].to_string())
 
     full = LogisticRegression(max_iter=5000).fit(lab[ROY_FEATURES], lab["won"].astype(int))
     coef = pd.Series(full.coef_[0], index=ROY_FEATURES).sort_values(key=abs, ascending=False)

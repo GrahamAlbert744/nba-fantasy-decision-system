@@ -9,6 +9,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from nba_fantasy.holdout import sign_test_p  # noqa: F401  (moved; kept for callers)
+
 # Rookie features, all known by season's end. Z-scored within season so the model compares
 # a rookie with his own class, not with other eras.
 ROY_RAW = ["PPG", "RPG", "APG", "STOCKS_PG", "MPG", "GP_SHARE", "PIE", "TS_PCT", "USG_PCT",
@@ -220,15 +222,6 @@ def mvp_baseline(df: pd.DataFrame) -> pd.Series:
     """The research plan's baseline: the best player by PIE on a top-3 team (by win %);
     everyone else ranked below them by PIE."""
     return df["PIE"].fillna(0) + 1000.0 * df["TEAM_TOP3"]
-
-
-def sign_test_p(better: int, worse: int) -> float:
-    """Two-sided exact sign test (ties dropped): how likely a split this uneven is by chance."""
-    from math import comb
-    n, k = better + worse, min(better, worse)
-    if n == 0:
-        return 1.0
-    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n)
 
 
 # --- Defensive Player of the Year -----------------------------------------------------

@@ -4,7 +4,7 @@ Purpose : Phase 2, hypothesis H1 (references/phase1_findings.md). Date: 2026-12-
 Inputs  : data/processed/player_seasons.parquet
 Outputs : data/outputs/h1/backtest_predictions.csv, metrics.csv, calibration.csv,
           logit_coefficients.csv, watchlist_2026-27.csv; printed summary
-Run     : .venv/Scripts/python scripts/2026-12-09_backtest_breakout_model.py [--first-test 2008] [--k 20]
+Run     : .venv/Scripts/python scripts/2026-12-09_backtest_breakout_model.py [--first-test 2008] [--k 20] [--final-look REASON]
 Method  : rolling origin. For each test season t (2008-09 ... 2024-25), train only on pairs
           whose outcome season ended by t (SEASON_START <= t-1); predict breakouts into t+1.
           Models: age-only baseline (smoothed rate by age), logistic regression, gradient
@@ -13,6 +13,9 @@ Update  : 2026-12-12. Each model runs on two feature sets: v1 (13 stats known at
           t) and v2 (v1 + team opportunity on the opening-night team: vacated / incoming
           minutes, team change). v2 needs data/processed/player_games.parquet
           (scripts/2026-12-12_pull_player_game_logs.py). The watch list uses v2.
+          2026-12-23. Compares models on outcome seasons to 2019-20 only (written to h1/dev);
+          rules in references/holdout_protocol.md. Coefficients and watch list still use
+          every known season.
 """
 from __future__ import annotations
 
@@ -35,6 +38,8 @@ from nba_fantasy.breakout_model import (  # noqa: E402
     FEATURES, FEATURES_V2, age_baseline, build_features, build_targets, precision_at_k,
     team_opportunity,
 )
+from nba_fantasy.holdout import (  # noqa: E402
+    compare, load_protocol, open_locked, register, show, split_of)
 
 OUT = ROOT / "data" / "outputs" / "h1"
 FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2}
@@ -67,6 +72,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--first-test", type=int, default=2008)
     ap.add_argument("--k", type=int, default=20, help="watch-list size for precision@k")
+    ap.add_argument("--final-look", metavar="REASON",
+                    help="use the one look at the locked seasons (holdout_protocol.md)")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
 
@@ -83,8 +90,17 @@ def main() -> None:
     print(f"Eligible player-seasons with known outcome: {len(known)}; "
           f"breakout rate {known.BREAKOUT.mean():.1%} (realistic target: injuries/exits count as no)\n")
 
+    # Outcome season is t+1: dev outcomes by default, the locked ones on a final look
+    cfg = load_protocol()
+    scope = "dev" if args.final_look is None else "locked"
+    if scope == "locked":
+        open_locked("breakout", "logistic_v2", args.final_look, ROOT / cfg["looks"])
+    ev = OUT / ("dev" if scope == "dev" else "final")
+    ev.mkdir(parents=True, exist_ok=True)
     preds = []
     for t in range(args.first_test, last_complete):
+        if split_of(t + 1, cfg) != scope:
+            continue
         train = known[known.SEASON_START <= t - 1]
         test = known[known.SEASON_START == t].copy()
         p, _ = fit_predict(train, test)
@@ -94,7 +110,7 @@ def main() -> None:
     pr = pd.concat(preds, ignore_index=True)
     models = ["age_baseline"] + [f"{m}_{t}" for t in FEATURE_SETS for m in ("logistic", "gbm")]
     pr[["SEASON", "PLAYER_NAME", "AGE", "MPG", "FPG", "NET_OPEN_MPG", "CHANGED_TEAM", "BREAKOUT"]
-       + [f"p_{m}" for m in models]].to_csv(OUT / "backtest_predictions.csv", index=False)
+       + [f"p_{m}" for m in models]].to_csv(ev / "backtest_predictions.csv", index=False)
 
     y = pr["BREAKOUT"].to_numpy()
     rows = []
@@ -119,22 +135,24 @@ def main() -> None:
                                         if r["model"].endswith("_v2") else None)
     n_seasons = len(base_per)
     met = pd.DataFrame([{k: v for k, v in r.items() if k != "_per"} for r in rows])
-    met.to_csv(OUT / "metrics.csv", index=False)
+    met.to_csv(ev / "metrics.csv", index=False)
     print(f"== Backtest: {n_seasons} test seasons ({pr.SEASON.min()} ... {pr.SEASON.max()}), "
           f"{len(pr)} player-seasons, base rate {y.mean():.1%} ==")
     print(met.round(3).to_string(index=False), "\n")
     print(f"(Brier of always predicting the base rate: {brier_score_loss(y, np.full_like(y, y.mean())):.4f})\n")
 
-    # Paired check, v2 vs v1 by season: mean AUC gain, its standard error, and a sign test
-    from math import comb
+    # Paired checks by season, registered; plus the mean AUC gain from opportunity
     per_auc = pd.DataFrame({m: by_name[m].auc for m in models})
-    per_auc.to_csv(OUT / "per_season_auc.csv")
+    per_auc.to_csv(ev / "per_season_auc.csv")
+    pairs = [(m, "age_baseline") for m in models[1:]]
+    pairs += [(f"{m}_v2", f"{m}_v1") for m in ("logistic", "gbm")]
+    reg = register(compare(per_auc, pairs, "breakout", scope, "AUC", lower_is_better=False),
+                   ROOT / cfg["register"])
+    show(reg, "breakout", scope)
     for m in ("logistic", "gbm"):
         d = per_auc[f"{m}_v2"] - per_auc[f"{m}_v1"]
-        n, wins = len(d), int((d > 0).sum())
-        p_sign = sum(comb(n, k) for k in range(wins, n + 1)) / 2 ** n  # one-sided
-        print(f"{m}: v2 - v1 AUC by season: mean {d.mean():+.4f}, SE {d.std(ddof=1) / n ** 0.5:.4f}, "
-              f"wins {wins}/{n}, one-sided sign-test p = {p_sign:.3f}")
+        print(f"{m}: v2 - v1 AUC by season: mean {d.mean():+.4f}, "
+              f"SE {d.std(ddof=1) / len(d) ** 0.5:.4f}")
     print()
 
     # Opportunity, descriptively: breakout rate by net open minutes on the context team
@@ -147,7 +165,7 @@ def main() -> None:
     pr["decile"] = pd.qcut(pr.p_logistic_v2, 10, labels=False, duplicates="drop")
     cal = pr.groupby("decile").agg(n=("BREAKOUT", "size"), predicted=("p_logistic_v2", "mean"),
                                    actual=("BREAKOUT", "mean"))
-    cal.to_csv(OUT / "calibration.csv")
+    cal.to_csv(ev / "calibration.csv")
     print("== Logistic v2 calibration by decile ==")
     print(cal.round(3).to_string(), "\n")
 

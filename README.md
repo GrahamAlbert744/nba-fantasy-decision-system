@@ -23,8 +23,12 @@
 - **Status:** active. Phase 1 exploration is done (2026-12-09): see
   [references/phase1_findings.md](references/phase1_findings.md). Phase 2 has begun.
   H1 (the breakout model) beats the age baseline in 17/17 backtest seasons, and team
-  opportunity (vacated minutes) adds a small, consistent gain:
+  opportunity (vacated minutes) adds a small gain that is suggestive, not settled:
   [references/h1_breakout_backtest.md](references/h1_breakout_backtest.md).
+  Since 2026-12-23 new variants are compared on seasons to 2019-20 only, 2020-21 to 2025-26
+  are locked, and 2026-27 breakout predictions are frozen as the real test
+  ([references/holdout_protocol.md](references/holdout_protocol.md)). Corrected for everything
+  tried, the breakout, DPOY and MIP models beat their simple rules; MVP and ROY don't show it.
   Breakout definition settled (2026-12-13): track **New career high** and **Skill**
   ([references/breakout_definition_workshop.md](references/breakout_definition_workshop.md)).
   Award voting 1996-97 to 2025-26 is pulled; New career high flags 21 of 26 eligible MIP

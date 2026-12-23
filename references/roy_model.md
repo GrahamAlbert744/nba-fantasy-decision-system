@@ -1,5 +1,9 @@
 # Rookie of the Year model (Aim 3, first award model) — 2026-12-13
 
+> **Testing note (2026-12-23):** sign tests here are two-sided, on all voted seasons, before
+> the holdout protocol. No comparison is significant.
+> New variants are compared on seasons to 2019-20 only: `holdout_protocol.md`.
+
 - **Code:** `src/nba_fantasy/award_models.py` (rookie table, PPG baseline, season ranking)
 - **Run:** `.venv\Scripts\python scripts\2026-12-13_backtest_roy_model.py` → `data/outputs/roy/`
 - **Data:** NBA.com player seasons (`nba_api`); ROY voting 1997-98 to 2025-26 from

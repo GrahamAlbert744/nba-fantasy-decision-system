@@ -8,6 +8,9 @@ Status markers: **done**, **next**, **later**.
 
 ## Shared rules for every model
 
+- **Which seasons may be used (since 2026-12-23):** `holdout_protocol.md` overrides the 80/20
+  split below. Compare variants on seasons to 2019-20, take one logged look at 2020-21 to
+  2025-26, and treat 2026-27 onward as the real test. Report two-sided, Holm-corrected p-values.
 - **The split is by season, never by row.** Award winners are a within-season contest
   (exactly one per season), and breakouts share a season's league context. A random
   player-season split lets the model see other players from the test season and leaks.

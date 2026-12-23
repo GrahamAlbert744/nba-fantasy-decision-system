@@ -15,6 +15,10 @@ As of 2026-12-09. Data dictionaries, source catalogs, manuals and other explanat
 - `phase1_findings.md`: Phase 1 results (most-average, breakouts, aging, transcript pilot) and the Phase 2 hypotheses
 - `h1_breakout_backtest.md`: H1 result: breakout model vs age baseline, coefficients, 2026-27 watch list, next steps
 - `research_plan.md`: plan for the four aims (breakouts, cross-era stars, award models, factoids): confounders, data, baselines, evaluation
+- `holdout_protocol.md` / `.yml`: which seasons a comparison may use, the rules, and what correcting for many tries changes
+- `variant_register.csv`: every model comparison made, written by `holdout.py` (don't edit by hand)
+- `holdout_looks.csv`: the one-look log for the locked seasons (created on the first look)
+- `predictions/`: frozen predictions for seasons still to be played (never edit)
 - `roy_model.md`: Rookie of the Year model, backtest results, what drives the vote, current race
 - `mip_model.md`: Most Improved Player model, backtest results, what voters reward, current race
 - `mvp_model.md`: MVP model, backtest results, what voters reward, current race

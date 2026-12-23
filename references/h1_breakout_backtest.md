@@ -3,13 +3,15 @@
 **Question:** using what is known before season *t+1* starts, can a model pick next season's
 breakouts better than "young players break out more"?
 
-**Verdict: yes, modestly. Team opportunity adds a small but consistent gain.**
+**Verdict: yes, modestly. Team opportunity probably adds a little more (suggestive, not settled).**
 - All four models beat the age baseline in 16–17 of 17 test seasons. About one in three
   players on a top-20 list breaks out, against one in ten at random and a bit over one in
   four for age alone.
 - Adding **opportunity on the opening-night team** (minutes vacated vs brought in) lifts
   logistic AUC from 0.786 to 0.794. It improves 13 of 17 seasons (+0.0075 AUC per season,
-  SE 0.0024, sign-test p = 0.025).
+  SE 0.0024). The two-sided sign test gives p = 0.049, or 0.098 after correcting for the six
+  comparisons tried. *(Corrected 2026-12-23: this said "p = 0.025", a one-sided value that
+  wasn't labelled. See `holdout_protocol.md`.)*
 - H1 said breakouts are "mainly a minutes story". Opportunity matters: the breakout rate is
   6 % on teams with the fewest open minutes and 15 % on teams with the most. But it adds less
   than player age and per-minute impact.
@@ -54,8 +56,8 @@ Outputs go to git-ignored `data/outputs/h1/`. Code: `src/nba_fantasy/breakout_mo
 | **Age only** (baseline) | 0.711 | 0.717 | – | – | 0.087 | 0.304 | 0.27 |
 | Logistic, stats | 0.786 | 0.788 | 17 / 17 | – | 0.083 | 0.281 | 0.34 |
 | Boosting, stats | 0.772 | 0.773 | 17 / 17 | – | 0.084 | 0.286 | 0.35 |
-| **Logistic, stats + opportunity** | **0.794** | **0.796** | **17 / 17** | **13 / 17** (p = 0.025) | **0.082** | **0.278** | **0.35** |
-| Boosting, stats + opportunity | 0.782 | 0.783 | 16 / 17 | 12 / 17 (p = 0.072) | 0.083 | 0.282 | 0.35 |
+| **Logistic, stats + opportunity** | **0.794** | **0.796** | **17 / 17** | **13 / 17** (two-sided p = 0.049; corrected 0.098) | **0.082** | **0.278** | **0.35** |
+| Boosting, stats + opportunity | 0.782 | 0.783 | 16 / 17 | 12 / 17 (two-sided p = 0.14; corrected 0.14) | 0.083 | 0.282 | 0.35 |
 
 **Breakout rate by net open minutes** (quintiles of team minutes per game opened up):
 6.3 % → 9.0 % → 10.3 % → 10.4 % → **15.0 %**. Changing teams by itself doesn't help

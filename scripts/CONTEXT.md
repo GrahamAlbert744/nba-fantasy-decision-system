@@ -6,6 +6,8 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 
 **Contents:**
 - `__init__.py`
+- `2026-12-23_seed_register_and_freeze.py`: run once: past comparisons → `references/variant_register.csv`, breakout predictions → `references/predictions/`
+- `2026-12-23_wire_holdout_into_backtests.py`, `2026-12-23_label_sign_tests.py`: one-off edits (already applied) for the holdout protocol
 - `2026-12-09_check_youtube_channels.py`: resolves the YouTube channel IDs for HQE, SROS and 6Man and lists recent uploads via RSS (analytics track, source review)
 - `2026-12-09_pull_player_seasons.py`: NBA.com player-season table, 1996-97 onward (cached raw JSON + manifest → `data/processed/player_seasons.parquet`)
 - `2026-12-09_pull_transcript_pilot.py`: fetches captions for recent videos from the 3 channels → `data/raw/youtube/`

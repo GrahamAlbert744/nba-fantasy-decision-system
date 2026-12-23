@@ -1,5 +1,10 @@
 # Most Improved Player model (Aim 3) — 2026-12-13
 
+> **Testing note (2026-12-23):** sign tests here are two-sided, on all voted seasons, before
+> the holdout protocol. Corrected for the three comparisons tried, the model's
+> edge over the simple rule is p = 0.013.
+> New variants are compared on seasons to 2019-20 only: `holdout_protocol.md`.
+
 - **Code:** `mip_table()` in `src/nba_fantasy/award_models.py`
 - **Run:** `.venv\Scripts\python scripts\2026-12-13_backtest_mip_model.py` → `data/outputs/mip/`
 - **Data:** NBA.com player seasons; MIP voting 1997-98 to 2025-26 from Basketball-Reference

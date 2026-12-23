@@ -13,14 +13,16 @@ Design  : candidates = players with a prior season (200+ minutes) who played at 
           the labels plus the baseline jump only (is the label enough?).
 Inputs  : data/processed/player_seasons.parquet; data/processed/award_votes.parquet;
           references/breakout_definitions.yml
-Outputs : data/outputs/mip/ summary.csv, per_season.csv, coefficients.csv, race_<season>.csv
-Run     : .venv/Scripts/python scripts/2026-12-13_backtest_mip_model.py
+Outputs : data/outputs/mip/{dev,final}/{summary,per_season}.csv; one level up: coefficients.csv, race_<season>.csv
+Run     : .venv/Scripts/python scripts/2026-12-13_backtest_mip_model.py [--final-look REASON]
+Update  : 2026-12-23. Compares models on development seasons only (to 2019-20);
+          rules in references/holdout_protocol.md. Coefficients and the race still
+          come from a fit on every voted season.
 """
 from __future__ import annotations
 
 import argparse
 import sys
-from math import comb
 from pathlib import Path
 
 import numpy as np
@@ -33,23 +35,18 @@ from nba_fantasy.award_models import (  # noqa: E402
     mip_features, mip_table, season_ranks, summarize_ranks)
 from nba_fantasy.awards import link_to_nba  # noqa: E402
 from nba_fantasy.breakout_labels import load_definitions, tracked_definitions  # noqa: E402
+from nba_fantasy.holdout import backtest, report  # noqa: E402
 
 OUT = ROOT / "data" / "outputs" / "mip"
 pd.set_option("display.width", 170)
-
-
-def sign_test_p(better: int, worse: int) -> float:
-    """Two-sided exact sign test, ties dropped."""
-    n, k = better + worse, min(better, worse)
-    if n == 0:
-        return 1.0
-    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n)
 
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--test-seasons", type=int, default=6)
+    ap.add_argument("--final-look", metavar="REASON",
+                    help="use the one look at the locked seasons (holdout_protocol.md)")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     cfg = load_definitions()
@@ -94,14 +91,9 @@ def main() -> None:
             per.append(r.assign(model=name, split=split))
         return pd.DataFrame(rows), pd.concat(per)
 
-    tr_s, te_s = voted[:-args.test_seasons], voted[-args.test_seasons:]
-    s1, p1 = evaluate(score(lab[lab.SEASON_START.isin(tr_s)], lab[lab.SEASON_START.isin(te_s)]),
-                      "time_80_20")
-    loso = pd.concat([score(lab[lab.SEASON_START != t], lab[lab.SEASON_START == t]) for t in voted])
-    s2, p2 = evaluate(loso, "loso")
-    summary = pd.concat([s1, s2])
-    summary.to_csv(OUT / "summary.csv", index=False)
-    pd.concat([p1, p2]).to_csv(OUT / "per_season.csv")
+    summary, p1, p2, scope = backtest(
+        lab, score, evaluate, "MIP", OUT, final_look=args.final_look,
+        test_seasons=args.test_seasons)
     print("\n== Winner's rank among all candidates (1 = model's top pick) ==")
     print(summary.round(3).to_string(index=False))
 
@@ -109,15 +101,12 @@ def main() -> None:
     view = p1[p1.model.isin(["baseline", "logit"])].reset_index().pivot(
         index="SEASON_START", columns="model", values=["winner_rank", "predicted"])
     view[("actual", "winner")] = winners
-    print("\n== Held-out seasons (time split) ==")
+    print("\n== Test seasons (time split) ==")
     print(view.to_string())
 
-    paired = p2.reset_index().pivot_table(index="SEASON_START", columns="model", values="winner_rank")
-    for a, b in [("logit", "baseline"), ("logit", "logit_no_labels")]:
-        bt, wr = int((paired[a] < paired[b]).sum()), int((paired[a] > paired[b]).sum())
-        print(f"LOSO {a} vs {b}: better {bt}, worse {wr}, tied {len(paired) - bt - wr}; "
-              f"sign test p = {sign_test_p(bt, wr):.3f}")
-    print("LOSO seasons where the logit's top pick missed:")
+    paired = report(p2, [("logit", "baseline"), ("labels_plus_ppg_jump", "baseline"),
+                          ("logit_no_labels", "logit")], "MIP", scope)
+    print("Seasons the logit's top pick missed:")
     print(paired[paired.logit > 1][["logit", "baseline"]].join(winners).to_string())
 
     full = LogisticRegression(max_iter=5000).fit(lab[feats], lab.won.astype(int))

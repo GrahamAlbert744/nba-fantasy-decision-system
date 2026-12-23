@@ -12,8 +12,11 @@ Design  : candidates = half a season or more at 20+ minutes a game; from 2023-24
           Models: logistic on "won"; ablations without team defence and without last
           season's DPOY votes.
 Inputs  : data/processed/player_seasons.parquet; data/processed/award_votes.parquet
-Outputs : data/outputs/dpoy/ summary.csv, per_season.csv, coefficients.csv, race_<season>.csv
-Run     : .venv/Scripts/python scripts/2026-12-14_backtest_dpoy_model.py
+Outputs : data/outputs/dpoy/{dev,final}/{summary,per_season}.csv; one level up: coefficients.csv, race_<season>.csv
+Run     : .venv/Scripts/python scripts/2026-12-14_backtest_dpoy_model.py [--final-look REASON]
+Update  : 2026-12-23. Compares models on development seasons only (to 2019-20);
+          rules in references/holdout_protocol.md. Coefficients and the race still
+          come from a fit on every voted season.
 """
 from __future__ import annotations
 
@@ -28,8 +31,9 @@ from sklearn.linear_model import LogisticRegression
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from nba_fantasy.award_models import (  # noqa: E402
-    DPOY_FEATURES, dpoy_baseline, dpoy_table, season_ranks, sign_test_p, summarize_ranks)
+    DPOY_FEATURES, dpoy_baseline, dpoy_table, season_ranks, summarize_ranks)
 from nba_fantasy.awards import link_to_nba  # noqa: E402
+from nba_fantasy.holdout import backtest, report  # noqa: E402
 
 OUT = ROOT / "data" / "outputs" / "dpoy"
 TEAM = ["Z_TEAM_DEF_RATING", "TEAM_DEF_TOP5", "Z_TEAM_WPCT"]
@@ -66,6 +70,8 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--test-seasons", type=int, default=6)
+    ap.add_argument("--final-look", metavar="REASON",
+                    help="use the one look at the locked seasons (holdout_protocol.md)")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
 
@@ -90,14 +96,9 @@ def main() -> None:
     voted = sorted(found)
     lab = lab[lab.SEASON_START.isin(found)]
 
-    tr_s, te_s = voted[:-args.test_seasons], voted[-args.test_seasons:]
-    s1, p1 = evaluate(score(lab[lab.SEASON_START.isin(tr_s)], lab[lab.SEASON_START.isin(te_s)]),
-                      "time_80_20")
-    loso = pd.concat([score(lab[lab.SEASON_START != t], lab[lab.SEASON_START == t]) for t in voted])
-    s2, p2 = evaluate(loso, "loso")
-    summary = pd.concat([s1, s2])
-    summary.to_csv(OUT / "summary.csv", index=False)
-    pd.concat([p1, p2]).to_csv(OUT / "per_season.csv")
+    summary, p1, p2, scope = backtest(
+        lab, score, evaluate, "DPOY", OUT, final_look=args.final_look,
+        test_seasons=args.test_seasons)
     print("\n== Winner's rank among all candidates (1 = model's top pick) ==")
     print(summary.round(3).to_string(index=False))
 
@@ -105,18 +106,14 @@ def main() -> None:
     view = p1[p1.model.isin(["baseline_stocks", "logit"])].reset_index().pivot(
         index="SEASON_START", columns="model", values=["winner_rank", "predicted"])
     view[("actual", "winner")] = winners
-    print("\n== Held-out seasons (time split) ==")
+    print("\n== Test seasons (time split) ==")
     print(view.to_string())
 
-    paired = p2.reset_index().pivot_table(index="SEASON_START", columns="model", values="winner_rank")
-    for a, b in [("logit", "baseline_stocks_top10"), ("logit", "baseline_stocks"),
-                 ("logit", "logit_no_team"), ("logit", "logit_no_prev")]:
-        bt, wr = int((paired[a] < paired[b]).sum()), int((paired[a] > paired[b]).sum())
-        print(f"LOSO {a} vs {b}: better {bt}, worse {wr}, tied {len(paired) - bt - wr}; "
-              f"sign test p = {sign_test_p(bt, wr):.3f}")
+    paired = report(p2, [("logit", "baseline_stocks_top10"), ("logit", "baseline_stocks"),
+                          ("logit_no_team", "logit"), ("logit_no_prev", "logit")], "DPOY", scope)
     top_pick = p2[p2.model == "logit"]["predicted"]
     miss = paired[paired.logit > 1][["logit", "baseline_stocks"]].join(winners)
-    print("LOSO seasons where the logit's top pick missed:")
+    print("Seasons the logit's top pick missed:")
     print(miss.join(top_pick.rename("logit_pick")).to_string())
 
     full = LogisticRegression(max_iter=5000).fit(lab[DPOY_FEATURES], lab.won.astype(int))
