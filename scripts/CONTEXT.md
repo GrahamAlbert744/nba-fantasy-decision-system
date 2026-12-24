@@ -6,6 +6,9 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 
 **Contents:**
 - `__init__.py`
+- `2026-12-24_pull_checkpoint_seasons.py`: NBA.com stats as of the 25- and 41-game marks, 1996-97 to 2019-20 → `data/processed/player_checkpoints.parquet`
+- `2026-12-24_replay_early_races.py`: how often early award leaders won, and this season's tested odds → `data/outputs/early/`
+- `2026-12-24_apply_early_odds_edits.py`: one-off edits (already applied) that put the tested odds on the dashboard
 - `2026-12-23_seed_register_and_freeze.py`: run once: past comparisons → `references/variant_register.csv`, breakout predictions → `references/predictions/`
 - `2026-12-23_wire_holdout_into_backtests.py`, `2026-12-23_label_sign_tests.py`: one-off edits (already applied) for the holdout protocol
 - `2026-12-09_check_youtube_channels.py`: resolves the YouTube channel IDs for HQE, SROS and 6Man and lists recent uploads via RSS (analytics track, source review)

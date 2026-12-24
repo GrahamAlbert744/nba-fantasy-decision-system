@@ -4,6 +4,7 @@
 > the holdout protocol. Corrected for the three comparisons tried, the model's
 > edge over the simple rule is p = 0.013.
 > New variants are compared on seasons to 2019-20 only: `holdout_protocol.md`.
+> The current-race win chances below are untested and too confident: use `early_races.md`.
 
 - **Code:** `mip_table()` in `src/nba_fantasy/award_models.py`
 - **Run:** `.venv\Scripts\python scripts\2026-12-13_backtest_mip_model.py` → `data/outputs/mip/`

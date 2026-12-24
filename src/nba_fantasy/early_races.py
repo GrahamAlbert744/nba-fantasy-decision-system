@@ -43,9 +43,21 @@ def softmax(score: np.ndarray, temperature: float = 1.0) -> np.ndarray:
 def fit_temperature(seasons: list[tuple[np.ndarray, np.ndarray]]) -> float:
     """The temperature that gives past winners the highest likelihood. seasons: (scores, won)
     pairs; seasons whose winner wasn't a candidate are skipped (see in_pool_rate)."""
-    usable = [(s, w) for s, w in seasons if w.any()]
-    loss = [sum(-np.log(softmax(s, t)[w].sum()) for s, w in usable) for t in TEMPERATURES]
-    return float(TEMPERATURES[int(np.argmin(loss))])
+    return _best_temperature([_loss_curve(s, w) for s, w in seasons])
+
+
+def _loss_curve(score: np.ndarray, won: np.ndarray) -> np.ndarray:
+    """-log(probability given to the winner) at every temperature; zeros if he wasn't listed."""
+    if not won.any():
+        return np.zeros(len(TEMPERATURES))
+    z = score[None, :] / TEMPERATURES[:, None]
+    z = z - z.max(axis=1, keepdims=True)
+    with np.errstate(divide="ignore"):  # a hopeless winner at a low temperature: infinite loss
+        return np.log(np.exp(z).sum(axis=1)) - np.log(np.exp(z[:, won]).sum(axis=1))
+
+
+def _best_temperature(curves: list[np.ndarray]) -> float:
+    return float(TEMPERATURES[int(np.argmin(np.sum(curves, axis=0)))])
 
 
 def in_pool_rate(seasons: list[tuple[np.ndarray, np.ndarray]]) -> float:
@@ -60,11 +72,12 @@ def race_results(scored: pd.DataFrame, score: str) -> pd.DataFrame:
     A winner who wasn't a candidate ranks one place below the whole field."""
     data = {int(s): g for s, g in scored.groupby("SEASON_START")}
     arrays = {s: (g[score].to_numpy(float), g["won"].to_numpy(bool)) for s, g in data.items()}
+    curves = {s: _loss_curve(*a) for s, a in arrays.items()}
     rows = []
     for s, g in data.items():
         x, won = arrays[s]
-        others = [arrays[o] for o in arrays if o != s]
-        temp, rate = fit_temperature(others), in_pool_rate(others)
+        temp = _best_temperature([curves[o] for o in arrays if o != s])
+        rate = in_pool_rate([arrays[o] for o in arrays if o != s])
         raw, tested = softmax(x), softmax(x, temp) * rate
         lead = int(np.argmax(x))
         rank = int((x > x[won].max()).sum()) + 1 if won.any() else len(x) + 1

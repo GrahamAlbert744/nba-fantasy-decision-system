@@ -4,6 +4,7 @@
 > the holdout protocol. Corrected for the four comparisons tried, the model's
 > edge is p = 0.003 over blocks + steals and p = 0.036 over the top-10-defence rule.
 > New variants are compared on seasons to 2019-20 only: `holdout_protocol.md`.
+> The current-race win chances below are untested and too confident: use `early_races.md`.
 
 - **Code:** `dpoy_table()`, `team_defense()`, `dpoy_baseline()` in `src/nba_fantasy/award_models.py`
 - **Run:** `.venv\Scripts\python scripts\2026-12-14_backtest_dpoy_model.py` → `data/outputs/dpoy/`

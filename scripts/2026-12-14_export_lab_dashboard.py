@@ -130,7 +130,13 @@ def award_tables() -> dict[str, pd.DataFrame]:
         c["key"] = c.award + " " + c.feature
         coefs.append(c[["key", "award", "feature", "coef"]])
 
-        r = pd.read_csv(d / "race_2026.csv").head(8).copy()
+        # Tested odds (references/early_races.md), not the race file's overconfident win_chance
+        odds = pd.read_csv(OUTS / "early" / "race_odds_2026.csv")
+        odds = odds[odds.award == code].drop_duplicates("PLAYER_NAME")
+        r = pd.read_csv(d / "race_2026.csv").drop(columns="win_chance").merge(
+            odds[["PLAYER_NAME", "tested_odds"]], on="PLAYER_NAME", how="left")
+        r["win_chance"] = r.tested_odds
+        r = r.sort_values("win_chance", ascending=False).head(8).copy()
         r["award"], r["rank"] = code, range(1, len(r) + 1)
         r["player"] = r.PLAYER_NAME
         if code == "MIP":
@@ -146,7 +152,23 @@ def award_tables() -> dict[str, pd.DataFrame]:
         races.append(r[["key", "award", "rank", "player", "line", "win_chance"]])
     return {"award_summary": pd.concat(summ).assign(key=lambda x: x.award + " " + x.model_key),
             "award_seasons": pd.concat(seasons), "award_coefs": pd.concat(coefs),
-            "races": pd.concat(races)}
+            "races": pd.concat(races), "early_races": early_table()}
+
+
+def early_table() -> pd.DataFrame:
+    """How often the leader at the 25- and 41-game marks went on to win, one row per award."""
+    s = pd.read_csv(OUTS / "early" / "summary.csv")
+    used = pd.read_csv(OUTS / "early" / "decision.csv")
+    used = used[used.used].set_index("award").scorer
+    rows = []
+    for a in used.index:
+        g = s[s.award == a].set_index(["scorer", "mark"])
+        m, r = g.loc[used[a]], g.loc["rule"]
+        rows.append({"award": a, "seasons": int(m.seasons.iloc[0]),
+                     "rule_25": r.leader_won[25], "model_25": m.leader_won[25],
+                     "top3_25": m.winner_top3[25], "rule_41": r.leader_won[41],
+                     "model_41": m.leader_won[41], "top3_41": m.winner_top3[41]})
+    return pd.DataFrame(rows)
 
 
 def breakout_tables() -> dict[str, pd.DataFrame]:

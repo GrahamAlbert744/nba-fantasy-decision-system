@@ -4,6 +4,7 @@
 > the holdout protocol. Corrected for the five comparisons tried, the model's
 > edge over best PIE is p = 0.46, so no edge is shown.
 > New variants are compared on seasons to 2019-20 only: `holdout_protocol.md`.
+> The current-race win chances below are untested and too confident: use `early_races.md`.
 
 - **Code:** `mvp_table()`, `team_records()`, `mvp_baseline()` in `src/nba_fantasy/award_models.py`
 - **Run:** `.venv\Scripts\python scripts\2026-12-13_backtest_mvp_model.py` → `data/outputs/mvp/`

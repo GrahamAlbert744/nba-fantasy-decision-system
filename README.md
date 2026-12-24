@@ -29,6 +29,9 @@
   are locked, and 2026-27 breakout predictions are frozen as the real test
   ([references/holdout_protocol.md](references/holdout_protocol.md)). Corrected for everything
   tried, the breakout, DPOY and MIP models beat their simple rules; MVP and ROY don't show it.
+  Early-season award odds are now tested on past seasons
+  ([references/early_races.md](references/early_races.md)): leaders the models gave 90 %+ at
+  25 games won 9 of 13.
   Breakout definition settled (2026-12-13): track **New career high** and **Skill**
   ([references/breakout_definition_workshop.md](references/breakout_definition_workshop.md)).
   Award voting 1996-97 to 2025-26 is pulled; New career high flags 21 of 26 eligible MIP

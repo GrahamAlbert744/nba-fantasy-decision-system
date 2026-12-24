@@ -168,8 +168,17 @@
 
   <!-- ============ RACES ============ -->
   <section class="lab-section" id="races" role="tabpanel" hidden>
-    <h2>2026-27 races, if the season ended today</h2>
-    <p class="lab-muted">Win chances from each model, trained on every past season, applied to this season's stats about 24 games in. A quarter-season regresses, so the leaders' chances are too confident.</p>
+    <h2>2026-27 races, about 25 games in</h2>
+    <p>These chances are now tested against history. Every season from 1996-97 to 2019-20 was replayed as it stood at this point, and the odds were flattened to match how often early leaders really won. Untested, the models were too sure: leaders they gave 90 % or more at the 25-game mark won 9 of 13 races.</p>
+    <p class="lab-muted">Chances above 80 % show as "80%+", because too few past leaders got that high to check them (6 races, 4 won). Wembanyama's MVP number depends on the method: 46 % from a model fitted on early-season stats, which predicted past races slightly better, and 83 % from the model fitted on full seasons. Chances don't add up to 100 %, since a player who has missed games can still join the race. Stats are as of December 9, 2026.</p>
+    <div class="lab-card" id="early-races" data-embeddable>
+      <h2>How often does the early leader win?</h2>
+      <p class="lab-muted">Seasons to 2019-20, each predicted without using that season. "Simple rule" is the pick a sharp fan would make from the same early stats.</p>
+      <div class="lab-scroll"><table data-source="early_races" data-row-key="award" aria-label="How often the early leader wins">
+        <thead><tr><th data-field="award">Award</th><th class="num" data-field="seasons">Seasons</th><th class="num" data-field="rule_25">Rule's leader won, 25 games</th><th class="num" data-field="model_25">Model's leader won, 25 games</th><th class="num" data-field="top3_25">Winner in model's top 3, 25 games</th><th class="num" data-field="rule_41">Rule's leader won, 41 games</th><th class="num" data-field="model_41">Model's leader won, 41 games</th><th class="num" data-field="top3_41">Winner in model's top 3, 41 games</th></tr></thead>
+        <tbody data-draw="earlytable"></tbody>
+      </table></div>
+    </div>
     <div class="lab-grid">
       <div class="lab-card" id="race-mvp" data-award="MVP" data-embeddable>
         <h2>MVP</h2>
@@ -462,6 +471,18 @@
     }));
   });
 
+  dash.draw('earlytable', (tb) => {
+    const d = dash.data('early_races');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    tb.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.award;
+      tr.append(td(r.award), td(FMT.int(r.seasons), 'num'),
+        ...['rule_25', 'model_25', 'top3_25', 'rule_41', 'model_41', 'top3_41'].map((k) => td(FMT.pct(r[k]), 'num')));
+      return tr;
+    }));
+  });
+
   dash.draw('racetable', (tb) => {
     const d = dash.data('races');
     if (d.status !== 'ok') { tb.replaceChildren(); return; }
@@ -475,7 +496,7 @@
       const name = document.createElement('div'); name.textContent = r.player;
       const line = document.createElement('div'); line.className = 'lab-muted'; line.textContent = r.line;
       who.append(name, line);
-      const ch = td(FMT.pct(r.win_chance), 'num');
+      const ch = td(r.win_chance == null ? '—' : r.win_chance > 0.8 ? '80%+' : r.win_chance < 0.01 ? '<1%' : FMT.pct(r.win_chance), 'num');
       const bar = document.createElement('span'); bar.className = 'lab-bar';
       bar.style.width = Math.max(2, 70 * r.win_chance / max) + 'px'; bar.style.background = dash.colors[0];
       ch.append(bar);

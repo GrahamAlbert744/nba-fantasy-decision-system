@@ -3,6 +3,7 @@
 > **Testing note (2026-12-23):** sign tests here are two-sided, on all voted seasons, before
 > the holdout protocol. No comparison is significant.
 > New variants are compared on seasons to 2019-20 only: `holdout_protocol.md`.
+> The current-race win chances below are untested and too confident: use `early_races.md`.
 
 - **Code:** `src/nba_fantasy/award_models.py` (rookie table, PPG baseline, season ranking)
 - **Run:** `.venv\Scripts\python scripts\2026-12-13_backtest_roy_model.py` → `data/outputs/roy/`
