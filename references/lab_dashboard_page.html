@@ -249,30 +249,32 @@
   <!-- ============ ERAS ============ -->
   <section class="lab-section" id="eras" role="tabpanel" hidden>
     <h2>Today's stars against past stars</h2>
-    <p>Each season, every player is measured against that season's rotation (the top 8 per team by minutes), per 36 minutes, so pace, scoring level and league size drop out. The first version still favoured recent seasons (the 2020s held <b data-draw="cell" data-fmt="x" data-source="era_bias" data-field="ratio" data-where="key=CORE_V1 2020s" class="dash-skeleton">—</b> their fair share of the all-time top 100). Putting each season's total back on the same scale fixed that: <b data-draw="cell" data-fmt="x" data-source="era_bias" data-field="ratio" data-where="key=CORE_CR 2020s" class="dash-skeleton">—</b>. The headline score also weights each stat by how much it moved MVP voting before 1996. Across all voted seasons it puts the real MVP in its season's top 3 <b data-draw="cell" data-fmt="pct" data-source="era_checks" data-field="mvp_top3" data-where="variant=FULL_V" class="dash-skeleton">—</b> of the time, a figure that includes the seasons the weights were fitted on; the fair test is on 1996-97 onward, where it ranked the winner higher than equal weights in 16 seasons and lower in 1. Rankings use complete seasons only, through 2025-26.</p>
+    <p>Each season, every player is measured against that season's rotation (the top 8 per team by minutes), per 36 minutes, so pace, scoring level and league size drop out. Rankings use complete seasons only, through 2025-26.</p>
+    <p>Exact ranks are shakier than they look, so each player now has a <b>likely rank</b>: where they land in 90 % of 1,000 re-rankings that vary the luck in the stats, the size of the comparison pool, the cap on any one stat, the weights, the length of a peak (3 to 5 seasons), and a discount for 1967-76 seasons, when the ABA had part of the talent.</p>
+    <p class="lab-muted">The headline score changed on 2026-12-24. Chosen only on seasons to 2019-20, the simpler four-stat score put the real MVP in its season's top 3 slightly more often than the wider one (18 of 24 seasons against 16), so the choice was close. Both are shown, because which stats you count matters more than anything else here: Michael Jordan is 7th on one and 3rd on the other.</p>
     <div class="lab-grid">
       <div class="lab-card" id="era-peaks-headline" data-embeddable>
         <h2>Best 3-season peaks, headline score</h2>
-        <p class="lab-muted">From 1977-78, when steals, blocks and turnovers start. Peak = standard deviations above the season's average rotation player.</p>
-        <div class="lab-scroll" data-variant="FULL_V"><table data-source="era_peaks" data-row-key="key" aria-label="Top peaks, headline score">
-          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="years">Seasons</th><th class="num" data-field="peak">Peak</th></tr></thead>
+        <p class="lab-muted">From 1951-52: points, rebounds, assists and shooting efficiency, equally weighted. Peak = standard deviations above the season's average rotation player.</p>
+        <div class="lab-scroll" data-variant="CORE_CR"><table data-source="era_peaks" data-row-key="key" aria-label="Top peaks, headline score">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="years">Seasons</th><th class="num" data-field="peak">Peak</th><th class="num" data-field="range">Likely rank</th><th class="num" data-field="first">Ranked #1</th></tr></thead>
           <tbody data-draw="peaktable"></tbody>
         </table></div>
       </div>
       <div class="lab-card" id="era-peaks-core" data-embeddable>
-        <h2>Best 3-season peaks, all history</h2>
-        <p class="lab-muted">From 1951-52: points, rebounds, assists and shooting efficiency only, capped and re-standardised.</p>
-        <div class="lab-scroll" data-variant="CORE_CR"><table data-source="era_peaks" data-row-key="key" aria-label="Top peaks, all-history score">
-          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="years">Seasons</th><th class="num" data-field="peak">Peak</th></tr></thead>
+        <h2>Best 3-season peaks, wider score</h2>
+        <p class="lab-muted">From 1977-78: adds steals, blocks and turnovers, and weights each stat by how much it moved MVP voting before 1996.</p>
+        <div class="lab-scroll" data-variant="FULL_V"><table data-source="era_peaks" data-row-key="key" aria-label="Top peaks, wider score">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="years">Seasons</th><th class="num" data-field="peak">Peak</th><th class="num" data-field="range">Likely rank</th><th class="num" data-field="first">Ranked #1</th></tr></thead>
           <tbody data-draw="peaktable"></tbody>
         </table></div>
       </div>
     </div>
     <div class="lab-card" id="era-today" data-embeddable>
       <h2>Today's stars, compared at the same age</h2>
-      <p class="lab-muted">Top 12 of 2025-26 on the headline score. Each player's peak up to his 2025-26 age, ranked against every player's peak up to that same age, on complete seasons only. "2026-27 so far" is this season's score after about 25 games: shown for interest, not ranked (corrected 2026-12-21; the first version let this partial season into the ranks).</p>
+      <p class="lab-muted">Top 12 of 2025-26 on the headline score. Each player's peak up to their 2025-26 age, ranked against every player's peak up to that same age, on complete seasons only. "2026-27 so far" is this season's score after about 25 games: shown for interest, not ranked.</p>
       <div class="lab-scroll"><table data-source="era_today" data-row-key="player" aria-label="Today's stars at the same age">
-        <thead><tr><th data-field="player">Player</th><th class="num" data-field="age">Age</th><th class="num" data-field="rank_at_age">Rank at that age</th><th class="num" data-field="of">Of</th><th data-field="ahead">Ahead of him</th><th class="num" data-field="so_far">2026-27 so far</th></tr></thead>
+        <thead><tr><th data-field="player">Player</th><th class="num" data-field="age">Age</th><th class="num" data-field="rank_at_age">Rank at that age</th><th class="num" data-field="range">Likely rank</th><th class="num" data-field="so_far">2026-27 so far</th></tr></thead>
         <tbody data-draw="todaytable"></tbody>
       </table></div>
     </div>
@@ -280,12 +282,12 @@
       <div class="lab-card" id="era-bias" data-embeddable>
         <h2>Is any decade favoured?</h2>
         <p class="lab-muted">Each decade's share of the all-time top-100 seasons, divided by its share of all seasons played. 1 = a fair share.</p>
-        <div class="lab-legend"><span><span class="lab-sw" data-sw="2"></span>Original</span><span><span class="lab-sw" data-sw="0"></span>Fixed, all history</span><span><span class="lab-sw" data-sw="1"></span>Headline</span></div>
+        <div class="lab-legend"><span><span class="lab-sw" data-sw="2"></span>Original</span><span><span class="lab-sw" data-sw="0"></span>Headline</span><span><span class="lab-sw" data-sw="1"></span>Wider</span></div>
         <div class="lab-chart" data-draw="biaschart" data-source="era_bias"></div>
       </div>
       <div class="lab-card" id="era-weights" data-embeddable>
         <h2>What MVP voters valued, 1956-1996</h2>
-        <p class="lab-muted">Headline score weights, fitted on pre-1996 voting only (they sum to 7; equal weights would be 1 each).</p>
+        <p class="lab-muted">Weights in the wider score, fitted on pre-1996 voting only (they sum to 7; equal weights would be 1 each).</p>
         <div class="lab-scroll"><table data-source="era_weights" data-row-key="stat" aria-label="Vote weights">
           <thead><tr><th data-field="label">Stat</th><th class="num" data-field="weight">Weight</th></tr></thead>
           <tbody data-draw="weighttable"></tbody>
@@ -294,7 +296,7 @@
     </div>
     <div class="lab-card" id="era-checks" data-embeddable>
       <h2>Every version of the score on the checks set in advance</h2>
-      <p class="lab-muted">Passing the era-bias check needs a chi-square p of at least 0.01 and no decade above double its share. The held-out test compares vote weights with equal weights on 1996-97 to 2025-26, seasons the weights never saw.</p>
+      <p class="lab-muted">Passing the era-bias check needs a chi-square p of at least 0.01 and no decade above double its share. MVP in top 3 and the held-out vote test use 1996-97 to 2019-20, which the weights never saw. The version that passes and has the best MVP rate is the headline.</p>
       <div class="lab-scroll"><table data-source="era_checks" data-row-key="variant" aria-label="Era score checks">
         <thead><tr><th data-field="label">Version</th><th class="num" data-field="chi2_p">χ² p</th><th data-field="worst">Most favoured decade</th><th data-field="passes">Passes</th><th class="num" data-field="mvp_top3">MVP in top 3</th><th data-field="heldout">Held-out vote test</th></tr></thead>
         <tbody data-draw="checkstable"></tbody>
@@ -550,7 +552,7 @@
     tb.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = r.key;
-      tr.append(td(String(r.rank), 'num'), td(r.player), td(r.years), td(FMT.two(r.peak), 'num'));
+      tr.append(td(String(r.rank), 'num'), td(r.player), td(r.years), td(FMT.two(r.peak), 'num'), td(r.range, 'num'), td(r.first < 0.005 ? '—' : FMT.pct(r.first), 'num'));
       return tr;
     }));
   });
@@ -564,7 +566,7 @@
       tr.dataset.key = r.player;
       if (r.rank_at_age <= 3) tr.className = 'lab-strong';
       const soFar = r.so_far == null ? '—' : `${FMT.two(r.so_far)} (${FMT.int(r.gp_so_far)} g)`;
-      tr.append(td(r.player), td(FMT.int(r.age), 'num'), td(FMT.int(r.rank_at_age), 'num'), td(d3.format(',')(r.of), 'num'), td(r.ahead || '—'), td(soFar, 'num'));
+      tr.append(td(r.player), td(FMT.int(r.age), 'num'), td(FMT.int(r.rank_at_age), 'num'), td(r.range, 'num'), td(soFar, 'num'));
       return tr;
     }));
   });
@@ -643,7 +645,7 @@
     tb.replaceChildren(...d.data.map((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = r.variant;
-      if (r.variant === 'FULL_V' || r.variant === 'CORE_CR') tr.className = 'lab-strong';
+      if (r.variant === 'CORE_CR') tr.className = 'lab-strong';
       tr.append(td(r.label), td(FMT.p(r.chi2_p), 'num'), td(r.worst), td(r.passes), td(FMT.pct(r.mvp_top3), 'num'), td(r.heldout || '—'));
       return tr;
     }));

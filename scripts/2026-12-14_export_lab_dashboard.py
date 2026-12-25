@@ -199,25 +199,25 @@ def breakout_tables() -> dict[str, pd.DataFrame]:
 
 
 ERA_VARIANTS = {
-    "CORE_V1": "Core, original (v1)", "CORE_C": "Core, capped", "CORE_CR": "Core, capped + re-standardised",
-    "CORE_V": "Core, vote-weighted", "FULL_V1": "Full, original (v1)", "FULL_C": "Full, capped",
-    "FULL_CR": "Full, capped + re-standardised", "FULL_V": "Full, vote-weighted (headline)",
+    "CORE_V1": "Core, original (v1)", "CORE_C": "Core, capped", "CORE_CR": "Core, capped + re-standardised (headline)",
+    "CORE_V": "Core, vote-weighted", "FULL_V1": "Wider, original (v1)", "FULL_C": "Wider, capped",
+    "FULL_CR": "Wider, capped + re-standardised", "FULL_V": "Wider, vote-weighted",
 }
 ERA_STATS = {"PTS36": "Points", "AST36": "Assists", "REB36": "Rebounds", "BLK36": "Blocks",
              "TOV36": "Avoiding turnovers", "STL36": "Steals", "TSADD36": "Shooting efficiency"}
 
 
 def era_tables() -> dict[str, pd.DataFrame]:
-    """Aim 2 v2 results (scripts/2026-12-20_compare_era_fixes.py) for the Eras tab."""
-    e = OUTS / "eras_v2"
-    c = pd.read_csv(e / "checks.csv")
-    held = pd.read_csv(e / "heldout_votes.csv").set_index("score")
+    """Aim 2 v3 results (scripts/2026-12-24_era_v3_robustness.py) for the Eras tab."""
+    e, v3 = OUTS / "eras_v2", OUTS / "eras_v3"
+    c = pd.read_csv(v3 / "headline.csv")
+    reg = pd.read_csv(ROOT / "references" / "variant_register.csv")
+    held = reg[(reg.question == "era weights") & (reg.scope == "dev")].set_index("variant")
     c["label"] = c.variant.map(ERA_VARIANTS)
-    c["passes"] = c.passes_bias.map({True: "yes", False: "no"})
+    c["passes"] = ((c.chi2_p >= 0.01) & (c.max_ratio <= 2)).map({True: "yes", False: "no"})
     c["worst"] = c.worst_decade.astype(str) + "s, " + c.max_ratio.round(2).astype(str) + "×"
-    c["heldout"] = c.variant.map({
-        "CORE_V": f"{held.loc['CORE', 'V_better']} better, {held.loc['CORE', 'V_worse']} worse (dropped)",
-        "FULL_V": f"{held.loc['FULL', 'V_better']} better, {held.loc['FULL', 'V_worse']} worse (kept)"}).fillna("")
+    c["heldout"] = c.variant.map({v: f"{r.better} better, {r.worse} worse"
+                                  for v, r in held.iterrows()}).fillna("")
     checks = c[["variant", "label", "chi2_p", "worst", "passes", "mvp_top3", "mvp_seasons", "heldout"]]
     b = pd.read_csv(e / "era_bias.csv")
     b = b[b.variant.isin(["CORE_V1", "CORE_CR", "FULL_V"])].copy()
@@ -226,19 +226,34 @@ def era_tables() -> dict[str, pd.DataFrame]:
     b["key"] = b.variant + " " + b.decade
     bias = b[["key", "variant", "label", "decade", "DECADE", "ratio", "top_count", "pool_share"]]
     peaks = []
-    for v in ["FULL_V", "CORE_CR"]:
+    for v in ["CORE_CR", "FULL_V"]:
         p = pd.read_csv(e / f"peaks_{v.lower()}.csv").head(20).copy()
+        # sorted best first: of two players sharing a name, the star is the one in the top 20
+        r = pd.read_csv(v3 / f"ranges_{v.lower()}.csv").drop_duplicates("PLAYER").set_index("PLAYER")
         p.insert(0, "rank", range(1, len(p) + 1))
         p["years"] = p.PEAK_START.map(season_label) + " to " + (p.PEAK_START + 2).map(season_label)
+        p["range"] = p.PLAYER.map(rank_range(r))
+        p["first"] = p.PLAYER.map(r["first"])
         p["variant"], p["key"] = v, v + " " + p["rank"].astype(str)
-        peaks.append(p[["key", "variant", "rank", "PLAYER", "PEAK", "years"]].rename(
+        peaks.append(p[["key", "variant", "rank", "PLAYER", "PEAK", "years", "range", "first"]].rename(
             columns={"PLAYER": "player", "PEAK": "peak"}))
-    t = pd.read_csv(e / "todays_stars.csv").rename(columns=str.lower)
-    t = t[["player", "age", "peak", "rank_at_age", "of", "ahead", "so_far", "gp_so_far"]]
+    t = pd.read_csv(v3 / "today_ranges.csv")
+    t = t[t.variant == "CORE_CR"].copy()
+    t["range"] = t.PLAYER.map(rank_range(t.set_index("PLAYER")))
+    s = pd.read_parquet(e / "season_scores.parquet")
+    s = s[(s.SEASON_START == 2026) & s.IN_POOL].set_index("PLAYER")
+    t["so_far"], t["gp_so_far"] = t.PLAYER.map(s.CORE_CR), t.PLAYER.map(s.GP)
+    t = t.rename(columns={"PLAYER": "player", "AGE": "age", "published": "rank_at_age"})
+    t = t[["player", "age", "rank_at_age", "range", "so_far", "gp_so_far"]]
     w = pd.read_csv(e / "weights.csv").set_index("score").loc["FULL"].dropna()
     weights = pd.DataFrame({"stat": w.index, "label": w.index.map(ERA_STATS), "weight": w.values})
     return {"era_checks": checks, "era_bias": bias, "era_peaks": pd.concat(peaks),
             "era_today": t, "era_weights": weights.sort_values("weight", ascending=False)}
+
+
+def rank_range(r: pd.DataFrame) -> pd.Series:
+    """'1 to 4': the 5th to 95th percentile of each player's rank."""
+    return r["low"].astype(int).astype(str) + " to " + r["high"].astype(int).astype(str)
 
 
 def news_tables() -> dict[str, pd.DataFrame]:

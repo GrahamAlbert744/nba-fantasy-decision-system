@@ -6,6 +6,8 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 
 **Contents:**
 - `__init__.py`
+- `2026-12-24_era_v3_robustness.py`: era score v3: headline choice, league strength, rank ranges → `data/outputs/eras_v3/`
+- `2026-12-24_apply_era_v3_edits.py`, `2026-12-24_write_era_v3_docs.py`: one-off edits (already applied)
 - `2026-12-24_pull_checkpoint_seasons.py`: NBA.com stats as of the 25- and 41-game marks, 1996-97 to 2019-20 → `data/processed/player_checkpoints.parquet`
 - `2026-12-24_replay_early_races.py`: how often early award leaders won, and this season's tested odds → `data/outputs/early/`
 - `2026-12-24_apply_early_odds_edits.py`: one-off edits (already applied) that put the tested odds on the dashboard

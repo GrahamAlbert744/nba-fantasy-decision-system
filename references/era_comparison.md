@@ -7,6 +7,73 @@
   career pages; MVP voting from Basketball-Reference (62 seasons; 1967-68 to 1975-76 missing,
   those pages hold two MVP tables, NBA and ABA, and the parser doesn't read them yet).
 
+## v3 (2026-12-24): how far can the rankings be trusted?
+
+Plan written before running: `era_comparison_method.md`, "v3 robustness". Run
+`scripts/2026-12-24_era_v3_robustness.py` → `data/outputs/eras_v3/`. This section replaces
+v2's single ranks and its choice of headline.
+
+**1. The headline score changes to Core, C + R** (points, rebounds, assists, shooting
+efficiency, equal weights, 1951-52 on). On 1996-97 to 2019-20 it puts the MVP in its season's
+top 3 in 18 of 24 seasons, against 16 for Full, V, and both pass the bias check. That is a
+two-season gap, so the choice is close, and the v2 results were already known. Full, V stays
+as the companion: its vote weights still beat equal weights on the full score (14 seasons
+better, 0 worse), but that lifts it to second, not first.
+
+**2. League strength matters, in both directions.**
+- **Expansion flatters stars.** In seasons when the league added teams, returning rotation
+  players' scores rose (slope 0.72 per unit of log growth, about +0.07 s.d. for 10 % more
+  teams; p < 0.001, 67 season pairs). Part of this is built in: more teams means a deeper pool.
+- **The ABA merger did the opposite.** In 1976-77 the league grew by four teams, yet returning
+  players' scores fell 0.23 s.d., against 0.02 in an ordinary year: the largest drop of all
+  68 pairs. The pre-merger NBA was missing real talent, so 1967-76 seasons are flattered by
+  about 0.2 s.d. That discount is in half of the draws below.
+
+**3. Rank ranges** (5th to 95th percentile of 1,000 draws)
+
+| Headline (Core, C + R) | Published | Likely rank | Ranked #1 | | Wider (Full, V) | Published | Likely rank | Ranked #1 |
+|---|---|---|---|---|---|---|---|---|
+| Nikola Jokić | 1 | 1-4 | 58 % | | David Robinson | 1 | 1-6 | 22 % |
+| Shaquille O'Neal | 2 | 1-11 | 13 % | | Nikola Jokić | 2 | 1-5 | 42 % |
+| Kareem Abdul-Jabbar | 3 | 2-14 | 5 % | | Michael Jordan | 3 | 1-5 | 24 % |
+| Karl Malone | 4 | 3-15 | 0 % | | Shaquille O'Neal | 4 | 1-8 | 11 % |
+| Giannis Antetokounmpo | 5 | 3-12 | 0 % | | LeBron James | 5 | 3-9 | 0 % |
+| LeBron James | 6 | 2-14 | 1 % | | Kareem Abdul-Jabbar | 6 | 3-10 | 1 % |
+| Michael Jordan | 7 | 6-33 | 0 % | | Kevin Garnett | 7 | 4-11 | 0 % |
+| Wilt Chamberlain | 10 | 1-17 | 7 % | | *starts in 1977-78* | | | |
+| Oscar Robertson | 14 | 1-28 | 14 % | | | | | |
+
+- **Jokić's place is the solid finding:** top 5 in 98-99 % of draws on both scores. On the headline
+  score he beats every other top-15 player in at least 90 % of draws except O'Neal (81 %),
+  Robertson (84 %) and Chamberlain (85 %). So "#1" is likely, not settled.
+- **Most other orderings aren't settled:** only 25 of 105 pairs in the headline top 15 hold in
+  90 % of draws (66 of 105 on the wider score). Don't quote exact ranks past Jokić.
+- **Robinson, Jokić, Jordan and O'Neal can't be separated** on the wider score.
+- **Which stats you count matters most.** Robinson is 1st on one score and 16th on the other;
+  Jordan 3rd and 7th; Olajuwon 9th and 38th. Peak length, cap and pool size mostly move a top-6
+  player by a few places, though Jordan falls from 7th to 18th on the headline score with a
+  fixed pool.
+
+**Today's stars at the same age** (headline score, complete seasons)
+
+| Player | Age | Published | Likely rank |
+|---|---|---|---|
+| Nikola Jokić | 31 | 1st | 1-4 |
+| Victor Wembanyama | 22 | 9th | 2-16 |
+| Jalen Duren | 22 | 8th | 3-27 |
+| Stephen Curry | 38 | 9th | 4-35 |
+| Joel Embiid | 32 | 14th | 7-26 |
+| Luka Dončić | 27 | 18th | 8-36 |
+| Shai Gilgeous-Alexander | 27 | 21st | 13-69 |
+
+Wembanyama is 3rd at his age (range 2-4) on the wider score, which counts blocks. Quote both.
+
+**Limits:** the ranges cover the choices listed, not what the box score misses (defence,
+playoffs, teammates). Luck is measured on 1996-2020 game logs and assumed the same earlier.
+ABA seasons themselves aren't counted, so Julius Erving and Artis Gilmore are under-rated.
+The 1977-78 pair also shows a large drop (−0.14), so the merger effect may be bigger than the
+discount used.
+
 ## v2 (2026-12-20): the fixed score passes the era-bias check
 
 > **Correction (2026-12-21, after an independent review):** the first v2 run let the

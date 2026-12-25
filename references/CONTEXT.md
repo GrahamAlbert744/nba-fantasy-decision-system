@@ -25,7 +25,7 @@ As of 2026-12-09. Data dictionaries, source catalogs, manuals and other explanat
 - `mvp_model.md`: MVP model, backtest results, what voters reward, current race
 - `dpoy_model.md`: DPOY model, backtest results, the lenient 65-game rule, current race
 - `era_comparison_method.md`: Aim 2 definitions, written before results (pools, two era adjustments, checks)
-- `era_comparison.md`: Aim 2 results: checks, peaks, today's stars at the same age
+- `era_comparison.md`: Aim 2 results: rank ranges and league strength (v3), checks, peaks, today's stars at the same age
 - `lab_dashboard_page.html`: source of the lab dashboard page (private Artifact; link in the root CLAUDE.md)
 - `factoids.md`: running log of findings with number, method, controls, caveat, status
 - `flaim_live_capture_checklist.md`
