@@ -44,6 +44,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Early award races (2026-12-24):** `early_races.py`, method and results in `references/early_races.md`. Past seasons to 2019-20 replayed as of the 25- and 41-game marks (`player_checkpoints.parquet`, NBA.com stats with a DateTo). Leaders given 90 %+ at 25 games won 9 of 13. The race scripts' `win_chance` is therefore **untested and too confident: never quote it**; quote `tested_odds` from `data/outputs/early/race_odds_2026.csv` (flattened by a fitted temperature), shown as "80%+" above 80 %. Wembanyama MVP: 46 % (early-stats fit, the one used) or 83 % (full-season fit), so give both. The odds are for about the 25-game mark; at mid-season, switch the replay's current-season block to mark 41.
 
+**Tracked breakout models (2026-12-24), now the main breakout models:** `tracked_breakouts.py`, method and results in `references/tracked_breakout_models.md`, outputs in `data/outputs/tracked/`. New career high: AUC 0.89 vs 0.83 for age alone, but **age + jump needed gets 0.88**, so always give that comparison. Skill: 0.79, top-10 precision 9 %, nothing survives Holm: call it a lottery. Draft position added nothing and is out of both. Quote `CHANCE` (recalibrated). The dashboard watch lists and the Rising players tab use these, not H1.
+
 **Breakout definition workshop (2026-12-13):** four definitions (production, new career high, skill, impact) compared on one sample by `breakout_labels.py`; thresholds in `references/breakout_definitions.yml`, results in `references/breakout_definition_workshop.md`. Two-thirds of production breakouts are minutes-driven; skill breakouts are rare (2 %) and barely age-dependent. **Tracked labels (Graham, 2026-12-13): New career high (headline breakout) and Skill (got better per minute)**, set by `tracked:` in the YAML; Production stays only for comparison with H1.
 
 **Award data (2026-12-13):** Basketball-Reference award voting, 1996-97 to 2025-26 (MVP, ROY, DPOY, SMOY, MIP, Clutch; 2,290 vote rows) at `data/processed/award_votes.parquet`, parsed by `awards.py` and linked to NBA.com ids by `link_to_nba()` (name + season). MIP check: New career high flags 21/26 eligible MIP winners, Skill 7/26. 
@@ -77,6 +79,8 @@ The environment is the repo's `.venv` (Python 3.14, `requirements.txt`; created 
 .venv\Scripts\python scripts\2026-12-09_explore_phase1.py                    # writes data/outputs/phase1/
 .venv\Scripts\python scripts\2026-12-12_pull_player_game_logs.py --start 1996 # player-game logs (needed by the backtest)
 .venv\Scripts\python scripts\2026-12-09_backtest_breakout_model.py           # H1 backtest + watch list -> data/outputs/h1/
+.venv\Scripts\python scripts\2026-12-24_pull_draft_history.py              # cached; one request
+.venv\Scripts\python scripts\2026-12-24_backtest_tracked_breakouts.py      # tracked breakouts: backtest + watch lists -> data/outputs/tracked/ (before the export)
 .venv\Scripts\python scripts\2026-12-13_pull_bbref_awards.py --start 1997 --end 2026   # cached; 4 s between pages
 .venv\Scripts\python scripts\2026-12-13_check_breakouts_vs_mip.py
 .venv\Scripts\python scripts\2026-12-13_backtest_roy_model.py                # ROY backtest + current race -> data/outputs/roy/

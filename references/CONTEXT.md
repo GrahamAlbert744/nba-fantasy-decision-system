@@ -19,6 +19,7 @@ As of 2026-12-09. Data dictionaries, source catalogs, manuals and other explanat
 - `variant_register.csv`: every model comparison made, written by `holdout.py` (don't edit by hand)
 - `holdout_looks.csv`: the one-look log for the locked seasons (created on the first look)
 - `predictions/`: frozen predictions for seasons still to be played (never edit)
+- `tracked_breakout_models.md`: models for New career high and Skill: method, results, watch lists
 - `early_races.md`: how often an early award leader wins, and the tested odds the dashboard shows
 - `roy_model.md`: Rookie of the Year model, backtest results, what drives the vote, current race
 - `mip_model.md`: Most Improved Player model, backtest results, what voters reward, current race

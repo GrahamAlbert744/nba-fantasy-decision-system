@@ -5,6 +5,7 @@ As of 2026-12-12. Importable project code.
 **ccds role:** <package>/ (importable source code).
 
 **Contents:**
+- `nba_fantasy/tracked_breakouts.py`: New career high and Skill models: samples, draft features, recalibration
 - `nba_fantasy/era_robust.py`: era v3: expansion and merger tests, luck in a season score, rank ranges
 - `nba_fantasy/early_races.py`: checkpoint dates, season tables as of a date, race odds with a fitted temperature
 - `nba_fantasy/holdout.py`: season groups (dev / locked / prospective), two-sided sign test, Holm correction, variant register, one-look log, shared award backtest

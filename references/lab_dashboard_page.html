@@ -48,7 +48,7 @@
     <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY logit" class="dash-skeleton">—</b> of Rookie of the Year seasons,
     <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY logit" class="dash-skeleton">—</b> of Defensive Player of the Year seasons and
     <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP logit" class="dash-skeleton">—</b> of Most Improved seasons.
-    The breakout model beats an age-only guess in
+    The first breakout model (production) beats an age-only guess in
     <b data-draw="cell" data-fmt="int" data-source="h1_metrics" data-field="seasons_beating_baseline_auc" data-where="model=logistic_v2" class="dash-skeleton">—</b> of 17 test seasons.</p>
   <p class="lab-muted">Every model is tested on seasons it never saw: award models leave one season out at a time; the breakout model trains only on earlier seasons. Data: NBA.com player seasons since 1996-97 and Basketball-Reference award voting.</p>
 
@@ -214,7 +214,8 @@
   <!-- ============ BREAKOUTS ============ -->
   <section class="lab-section" id="breakouts" role="tabpanel" hidden>
     <h2>Breakouts</h2>
-    <p>The breakout model ranks a real breakout above a non-breakout <b data-draw="cell" data-fmt="pct" data-source="h1_metrics" data-field="auc_pooled" data-where="model=logistic_v2" class="dash-skeleton">—</b> of the time, against <b data-draw="cell" data-fmt="pct" data-source="h1_metrics" data-field="auc_pooled" data-where="model=age_baseline" class="dash-skeleton">—</b> for age alone. Of its top 20 picks each season, <b data-draw="cell" data-fmt="pct" data-source="h1_metrics" data-field="precision_at_20" data-where="model=logistic_v2" class="dash-skeleton">—</b> broke out. (This model uses the Production definition; you track New career high and Skill.)</p>
+    <p>Two kinds of breakout are tracked: a <b>new career high</b> (a big jump to a level never reached before) and <b>skill</b> (much better per minute without playing more). Each has its own model, tested on 2009-10 to 2019-20 using only earlier seasons.</p>
+    <p class="lab-muted">New career highs are fairly predictable, but mostly from two numbers: age and how big a jump the player needs. The full model adds a little. Skill breakouts are rare (about 1 player in 45) and close to a lottery: of the ten most likely each season, about one happened. Draft position added nothing to either once stats and age were known.</p>
     <div class="lab-grid">
       <div class="lab-card" id="defs-table" data-embeddable>
         <h2>Four definitions of a breakout</h2>
@@ -231,18 +232,30 @@
       </div>
     </div>
     <div class="lab-card" id="auc-chart" data-embeddable>
-      <h2>Breakout model vs age alone, each test season</h2>
-      <p class="lab-muted">AUC: how often a real breakout is ranked above a non-breakout (0.5 is a coin flip).</p>
-      <div class="lab-legend"><span><span class="lab-sw" data-sw="0"></span>Logistic, stats + team minutes</span><span><span class="lab-sw hollow"></span>Age only</span></div>
-      <div class="lab-chart" data-draw="aucchart" data-source="h1_seasons"></div>
-    </div>
-    <div class="lab-card" id="watchlist" data-embeddable>
-      <h2>2026-27 breakout watch list</h2>
-      <p class="lab-muted">Chance of a production breakout this season, from last season's stats and minutes opened up on the player's team. The top chances are overconfident. "On pace" compares the first ~20 games with the breakout bar.</p>
-      <div class="lab-scroll"><table data-source="watchlist" data-row-key="rank" aria-label="Breakout watch list">
-        <thead><tr><th class="num" data-field="rank">#</th><th data-field="player_name">Player</th><th data-field="team_abbreviation">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="p_blend">Chance</th><th class="num" data-field="mpg_now">Min now</th><th class="num" data-field="fpg_now">Fantasy pts now</th><th data-field="on_pace">On pace</th></tr></thead>
-        <tbody data-draw="watchtable"></tbody>
+      <h2>How well can each breakout be predicted?</h2>
+      <p class="lab-muted">AUC: how often a real breakout is ranked above a non-breakout (0.5 is a coin flip). Top picks: the share of the 20 likeliest (new career high) or 10 likeliest (skill) each season that happened. The two-number rule was added after the first results.</p>
+      <div class="lab-scroll"><table data-source="tracked_models" data-row-key="key" aria-label="Tracked breakout models">
+        <thead><tr><th data-field="breakout">Breakout</th><th data-field="method">Method</th><th class="num" data-field="auc">AUC</th><th class="num" data-field="precision">Top picks right</th><th data-field="seasons">Model vs this rule, seasons</th></tr></thead>
+        <tbody data-draw="trackedmodels"></tbody>
       </table></div>
+    </div>
+    <div class="lab-grid">
+      <div class="lab-card" id="watch-new-high" data-embeddable>
+        <h2>2026-27 watch list: new career high</h2>
+        <p class="lab-muted">Chance of beating their best season by 25 % and 5 fantasy points a game. Chances are corrected to match past results. Now = as of December 9, 2026.</p>
+        <div class="lab-scroll" data-label="new_high"><table data-source="tracked_watch" data-row-key="key" aria-label="2026-27 watch list: new career high">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="team">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="chance">Chance</th><th class="num" data-field="now">Fantasy pts now</th><th class="num" data-field="needs">Needs</th><th data-field="on_pace">On pace</th></tr></thead>
+          <tbody data-draw="trackedwatch"></tbody>
+        </table></div>
+      </div>
+      <div class="lab-card" id="watch-skill" data-embeddable>
+        <h2>2026-27 watch list: skill</h2>
+        <p class="lab-muted">Chance of gaining 20 % and 5 fantasy points per 36 minutes, with minutes per game within 4 of last season's. Now = as of December 9, 2026.</p>
+        <div class="lab-scroll" data-label="skill"><table data-source="tracked_watch" data-row-key="key" aria-label="2026-27 watch list: skill">
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="team">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="chance">Chance</th><th class="num" data-field="now">Per 36 min now</th><th class="num" data-field="needs">Needs</th><th data-field="on_pace">On pace</th></tr></thead>
+          <tbody data-draw="trackedwatch"></tbody>
+        </table></div>
+      </div>
     </div>
   </section>
 
@@ -519,14 +532,29 @@
     }));
   });
 
-  dash.draw('watchtable', (tb) => {
-    const d = dash.data('watchlist');
+  dash.draw('trackedmodels', (tb) => {
+    const d = dash.data('tracked_models');
     if (d.status !== 'ok') { tb.replaceChildren(); return; }
     tb.replaceChildren(...d.data.map((r) => {
       const tr = document.createElement('tr');
-      tr.dataset.key = String(r.rank);
-      tr.append(td(String(r.rank), 'num'), td(r.player_name), td(r.team_abbreviation), td(FMT.int(r.age), 'num'),
-        td(FMT.pct(r.p_blend), 'num'), td(d3.format('.1f')(r.mpg_now), 'num'), td(d3.format('.1f')(r.fpg_now), 'num'), td(r.on_pace));
+      tr.dataset.key = r.key;
+      if (r.used) tr.className = 'lab-strong';
+      tr.append(td(r.breakout), td(r.method), td(FMT.auc(r.auc), 'num'), td(FMT.pct(r.precision), 'num'), td(r.seasons || '—'));
+      return tr;
+    }));
+  });
+
+  dash.draw('trackedwatch', (tb) => {
+    const d = dash.data('tracked_watch');
+    if (d.status !== 'ok') { tb.replaceChildren(); return; }
+    const box = tb.closest('[data-label]');
+    const one = (v) => (v == null ? '—' : d3.format('.1f')(v));
+    tb.replaceChildren(...d.data.filter((r) => r.label === (box ? box.dataset.label : null)).map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.key;
+      if (r.on_pace === 'yes') tr.className = 'lab-strong';
+      tr.append(td(String(r.rank), 'num'), td(r.player), td(r.team), td(FMT.int(r.age), 'num'),
+        td(FMT.pct(r.chance), 'num'), td(one(r.now), 'num'), td(one(r.needs), 'num'), td(r.on_pace));
       return tr;
     }));
   });
@@ -758,34 +786,6 @@
     svg.append('g').selectAll('rect').data(ages).join('rect')
       .attr('x', (a) => x(a) - x.step() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
       .on('pointermove', (ev, a) => t.show(ev, [`Age ${a}`, ...defs.map((def) => { const r = d.data.find((q) => q.age === a && q.definition === def); return r ? `${r.label}: ${FMT.pct(r.rate)}` : ''; })]))
-      .on('pointerleave', () => t.hide());
-  });
-
-  // Breakout model AUC by test season.
-  dash.draw('aucchart', (el) => {
-    const d = dash.data('h1_seasons');
-    el.replaceChildren();
-    if (d.status !== 'ok') { failed(el, d, 'The season AUCs could not load.'); return; }
-    const rows = [...d.data].sort((a, b) => a.SEASON_START - b.SEASON_START);
-    const W = Math.max(300, el.clientWidth), H = 230, m = { t: 10, r: 12, b: 30, l: 40 };
-    const svg = svgOf(el, W, H, 'AUC of the breakout model and the age-only baseline in each test season');
-    const x = d3.scalePoint(rows.map((r) => r.season), [m.l, W - m.r]).padding(0.5);
-    const lo = d3.min(rows, (r) => Math.min(r.age_baseline, r.logistic_v2)), hi = d3.max(rows, (r) => Math.max(r.age_baseline, r.logistic_v2));
-    const y = d3.scaleLinear([lo - 0.02, hi + 0.02], [H - m.b, m.t]).nice();
-    const every = Math.ceil(rows.length / Math.max(2, Math.floor((W - m.l) / 70)));
-    svg.append('g').attr('transform', `translate(0,${H - m.b})`)
-      .call(d3.axisBottom(x).tickValues(rows.map((r) => r.season).filter((_, i) => i % every === 0)).tickSizeOuter(0)).call(styleAxis);
-    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.2f'))).call(styleAxis);
-    [['age_baseline', 'var(--cds-chart-muted)'], ['logistic_v2', dash.colors[0]]].forEach(([k, c]) => {
-      svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.season)).y((r) => y(r[k])))
-        .style('fill', 'none').style('stroke', c).style('stroke-width', 2);
-      svg.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.season)).attr('cy', (r) => y(r[k])).attr('r', 3)
-        .style('fill', k === 'age_baseline' ? 'var(--color-panel)' : c).style('stroke', c).style('stroke-width', 1.5);
-    });
-    const t = tip(el);
-    svg.append('g').selectAll('rect').data(rows).join('rect')
-      .attr('x', (r) => x(r.season) - x.step() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'transparent')
-      .on('pointermove', (ev, r) => t.show(ev, [r.season, `Model ${FMT.auc(r.logistic_v2)}`, `Age only ${FMT.auc(r.age_baseline)}`]))
       .on('pointerleave', () => t.hide());
   });
 

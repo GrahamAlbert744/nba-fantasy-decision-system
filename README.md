@@ -34,6 +34,8 @@
   25 games won 9 of 13.
   Breakout definition settled (2026-12-13): track **New career high** and **Skill**
   ([references/breakout_definition_workshop.md](references/breakout_definition_workshop.md)).
+  Each now has its own model ([references/tracked_breakout_models.md](references/tracked_breakout_models.md)):
+  new career highs are fairly predictable, mostly from age and the jump needed; skill breakouts barely are.
   Award voting 1996-97 to 2025-26 is pulled; New career high flags 21 of 26 eligible MIP
   winners. Rookie of the Year model built (`references/roy_model.md`): 83 % of winners picked, vs 72 % for the top-scoring rookie. MIP model built (`references/mip_model.md`): 41 % of winners picked vs 21 % for the biggest points jump. MVP model built (`references/mvp_model.md`): 70 % of winners picked, top-3 in 90 %, vs 67 % for the best PIE. DPOY model built (`references/dpoy_model.md`): 60 % of winners picked vs 30 % for most blocks + steals. All results are on a private dashboard (link in CLAUDE.md). Stars across eras (`references/era_comparison.md`): Jokić's 3-season peak is top 5 of all time in 98-99 % of 1,000 re-rankings, and most likely 1st (58 %, on points, rebounds, assists and efficiency since 1951-52). Most other all-time orderings are too close to call. Wembanyama is 9th through age 22 on that score (likely 2nd-16th) and 3rd on one that counts blocks.
   The 2026-27 league format (points or 9-category) is still unconfirmed.

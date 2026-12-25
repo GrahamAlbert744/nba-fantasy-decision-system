@@ -198,6 +198,37 @@ def breakout_tables() -> dict[str, pd.DataFrame]:
             "breakout_age": g[["key", "age", "definition", "label", "rate"]]}
 
 
+def tracked_tables() -> dict[str, pd.DataFrame]:
+    """New career high and Skill models (scripts/2026-12-24_backtest_tracked_breakouts.py)."""
+    t = OUTS / "tracked"
+    names = {"new_high": "New career high", "skill": "Skill"}
+    methods = {"age_only": "Age only", "bounce_back": "Biggest drop per minute last season",
+               "two_numbers": "Two numbers (age + the key gap)", "stats": "Model: stats",
+               "stats_draft": "Model: stats + draft position"}
+    m = pd.read_csv(t / "metrics.csv")
+    m = m[m.model.isin(methods)].copy()
+    per = pd.read_csv(t / "per_season.csv")
+    used = m[m.used].set_index("label").model
+    seasons = []
+    for r in m.itertuples():
+        g = per[per.label == r.label]
+        d = g[used[r.label]] - g[r.model]
+        seasons.append("" if r.used else f"{(d > 0).sum()} better, {(d < 0).sum()} worse")
+    m = m.assign(key=m.label + " " + m.model, breakout=m.label.map(names), seasons=seasons,
+                 method=m.model.map(methods), precision=m.precision_at_k)
+    watch = []
+    for label, base, now, rel in (("new_high", "CAREER_BEST_FPG", "FPG_NOW", 1.25),
+                                  ("skill", "FP36", "FP36_NOW", 1.20)):
+        w = pd.read_csv(t / f"watchlist_{label}.csv").head(20)
+        watch.append(pd.DataFrame({
+            "key": label + " " + w.RANK.astype(str), "label": label, "rank": w.RANK,
+            "player": w.PLAYER_NAME, "team": w.TEAM_ABBREVIATION, "age": w.AGE, "chance": w.CHANCE,
+            "now": w[now], "needs": (w[base] * rel).clip(lower=w[base] + 5),
+            "on_pace": w.ON_PACE.map({True: "yes", False: "no"})}))
+    return {"tracked_models": m[["key", "breakout", "method", "auc", "precision", "seasons", "used"]],
+            "tracked_watch": pd.concat(watch)}
+
+
 ERA_VARIANTS = {
     "CORE_V1": "Core, original (v1)", "CORE_C": "Core, capped", "CORE_CR": "Core, capped + re-standardised (headline)",
     "CORE_V": "Core, vote-weighted", "FULL_V1": "Wider, original (v1)", "FULL_C": "Wider, capped",
@@ -309,7 +340,7 @@ def main() -> None:
     args = ap.parse_args()
     args.dest.mkdir(parents=True, exist_ok=True)
     code = Path(__file__).read_text(encoding="utf-8")
-    tables = {**award_tables(), **breakout_tables(), **era_tables(), **news_tables(),
+    tables = {**award_tables(), **breakout_tables(), **tracked_tables(), **era_tables(), **news_tables(),
               "factoids": factoids()}
     now = datetime.now(UTC).isoformat(timespec="seconds")
     for name, df in tables.items():

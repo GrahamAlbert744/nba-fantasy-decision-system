@@ -67,6 +67,8 @@ though its top-3 rate is higher (88 % vs 71 %).
   One small leak: players who hadn't appeared by 2026-12-12 count as absent from their team.
   **Score it in April 2027:** AUC and precision@20 of `p_blend` against `p_age_baseline`,
   using the production label in `h1_breakout_backtest.md`. Pass: `p_blend` wins on both.
+- **Tracked breakouts:** `predictions/2026-27_tracked_breakouts.csv` (2026-12-24), New career high and
+  Skill. Score in April 2027: AUC and precision at 20 / 10 of `chance` against `p_age`.
 - **Awards:** the features and settings in the four backtest scripts are fixed as of the
   2026-12-23 commit. When voting is out, fit on seasons to 2025-26, score 2026-27, and
   record the winner's rank under the model and the simple rule. One season is one data

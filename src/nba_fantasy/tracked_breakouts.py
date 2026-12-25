@@ -101,5 +101,5 @@ def fit_logit(train: pd.DataFrame, feats: list[str], target: str = "BREAKOUT"):
 
 def platt(score: np.ndarray, y: np.ndarray):
     """Two-number recalibration of log odds, fitted on out-of-sample scores."""
-    m = LogisticRegression(C=1e6, max_iter=5000).fit(np.asarray(score).reshape(-1, 1), y)
+    m = LogisticRegression(alpha=1e-6, max_iter=5000).fit(np.asarray(score).reshape(-1, 1), y)
     return lambda s: m.predict_proba(np.asarray(s).reshape(-1, 1))[:, 1]

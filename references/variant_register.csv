@@ -57,6 +57,20 @@ date,question,scope,variant,compared_with,metric,seasons,better,worse,tied,p_two
 2026-12-12,breakout,published,gbm_v2,age_baseline,AUC,17,16,1,0,0.000275,0.000825
 2026-12-12,breakout,published,logistic_v2,logistic_v1,AUC,17,13,4,0,0.049042,0.098084
 2026-12-12,breakout,published,gbm_v2,gbm_v1,AUC,17,12,5,0,0.143463,0.143463
+2026-12-24,breakout new_high,dev,stats,age_only,AUC,11,11,0,0,0.000977,0.005862
+2026-12-24,breakout new_high,dev,stats,h1_production,AUC,11,11,0,0,0.000977,0.005862
+2026-12-24,breakout new_high,dev,stats_draft,age_only,AUC,11,11,0,0,0.000977,0.005862
+2026-12-24,breakout new_high,dev,stats_draft,h1_production,AUC,11,11,0,0,0.000977,0.005862
+2026-12-24,breakout new_high,dev,stats,two_numbers,AUC,11,9,2,0,0.06543,0.13086
+2026-12-24,breakout new_high,dev,stats_draft,stats,AUC,11,4,7,0,0.548828,0.548828
+2026-12-24,breakout skill,dev,stats,bounce_back,AUC,11,10,1,0,0.011719,0.09375
+2026-12-24,breakout skill,dev,stats,h1_production,AUC,11,10,1,0,0.011719,0.09375
+2026-12-24,breakout skill,dev,stats_draft,bounce_back,AUC,11,10,1,0,0.011719,0.09375
+2026-12-24,breakout skill,dev,stats_draft,h1_production,AUC,11,9,2,0,0.06543,0.327148
+2026-12-24,breakout skill,dev,stats,two_numbers,AUC,11,9,2,0,0.06543,0.327148
+2026-12-24,breakout skill,dev,stats,age_only,AUC,11,8,3,0,0.226562,0.679688
+2026-12-24,breakout skill,dev,stats_draft,age_only,AUC,11,8,3,0,0.226562,0.679688
+2026-12-24,breakout skill,dev,stats_draft,stats,AUC,11,5,6,0,1.0,1.0
 2026-12-24,era weights,dev,FULL_V,FULL_CR,winner rank,24,14,0,10,0.000122,0.000244
 2026-12-24,era weights,dev,CORE_V,CORE_CR,winner rank,24,6,6,12,1.0,1.0
 2026-12-20,era weights,published,FULL_V,FULL_CR,winner rank,30,16,1,13,0.000275,0.00055
