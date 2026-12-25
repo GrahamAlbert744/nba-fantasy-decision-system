@@ -118,3 +118,46 @@ passes, keep the core score and report every variant's result.
 - Rebound totals before 1973-74 aren't split into offensive and defensive.
 - Regular season only; playoffs aren't scored.
 - Teammates and system effects are not removed.
+
+## v3 robustness (written 2026-12-24, before running any of it)
+
+v2 gives single ranks ("Jokić 2nd"). v3 asks how far those ranks can be trusted. The v2
+results were already known when this was written, so step 1 can confirm a choice, not
+discover one.
+
+**1. Headline chosen on development seasons only** (`holdout_protocol.md`, rule 6). Same rule
+as v2, with narrower evidence: the bias check uses seasons to 2019-20, and the MVP top-3 rate
+uses 1996-97 to 2019-20 only (the vote weights never saw these; 2020-21 on is locked). V is a
+candidate only if it has at least as many better as worse seasons than equal weights there.
+Ties go to the higher bias-check p. If the winner differs from v2, the headline changes.
+
+**2. League strength.** A z-score against a weak league flatters its stars. Two tests on
+players in the rotation pool in both of two consecutive seasons, using the core score:
+- **Expansion:** their mean score change, regressed on the log growth in teams (every pair of
+  seasons to 2019-20 except the 1976 merger). If expansion dilutes the pool, the slope is
+  positive. Two-sided p from shuffling the growth values across season pairs.
+- **ABA merger (1976-77):** four ABA teams joined. If the league had been missing real talent,
+  NBA players' scores fell more than in an ordinary pair of seasons. The drop counts as shown
+  if it is below the 5th percentile of all other pairs. If shown, 1967-68 to 1975-76
+  seasons get that extra drop as a discount in half of the draws in step 3. If not, no
+  discount, and those seasons are flagged as unadjusted.
+
+**3. Rank ranges.** 1,000 draws; each one re-ranks everybody after changing all of these:
+- **Luck in the stats:** each season score gets random noise of the size implied by splitting
+  1996-97 to 2019-20 seasons into odd and even games, shrinking with minutes played. The game
+  logs have no shot attempts, so the noise in shooting efficiency is calculated (1.1 points
+  per attempt, correlated with points scored).
+- **Pool:** grows with the league (as now), or a fixed size in every season (the 176 players
+  of the 22-team league for the full score, 64 for the core score). The fixed pool assumes
+  the supply of talent never grew, the opposite extreme.
+- **Cap:** 2.5, 3 or 3.5.
+- **Weights:** vote weights refitted on resampled training seasons (V), or each equal weight
+  multiplied by a random 0.5 to 1.5 (CR).
+- **Peak length:** best 3, 4 or 5 consecutive seasons.
+
+Reported: the 5th to 95th percentile of each player's rank, and how often they are #1, top 5 and
+top 10. **Wording rule:** "A ranks above B" is claimed only if it holds in 90 % of draws. Same
+ranges for today's stars at the same age. A separate table changes one choice at a time,
+including equal weights and the core score, to show which choice matters most.
+
+The ranges cover the choices listed, not what the box score misses (defence, playoffs, team).
