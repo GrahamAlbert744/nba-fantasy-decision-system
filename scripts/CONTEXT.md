@@ -6,6 +6,7 @@ As of 2026-12-09. Runnable entry points and saved one-off scripts.
 
 **Contents:**
 - `__init__.py`
+- `2026-12-25_preview_dashboard_locally.py`: local copy of the dashboard to check before uploading → `data/outputs/dashboard/preview.html`
 - `2026-12-24_pull_draft_history.py`: every NBA draft pick, one request → `data/processed/draft_history.parquet`
 - `2026-12-24_backtest_tracked_breakouts.py`: New career high and Skill models: backtest and watch lists → `data/outputs/tracked/`
 - `2026-12-24_apply_tracked_breakout_edits.py`: one-off edits (already applied)

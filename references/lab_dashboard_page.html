@@ -97,7 +97,7 @@
     </div>
 
     <div class="award-panel" data-award="ROY" id="award-roy" hidden>
-      <p>The model names the Rookie of the Year in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY logit" class="dash-skeleton">—</b> of seasons; the top-scoring rookie with 50+ games already wins <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY baseline" class="dash-skeleton">—</b>. Season by season the model ranked the winner higher in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=ROY" class="dash-skeleton">—</b>, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=ROY" class="dash-skeleton">—</b> (p = <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=ROY" class="dash-skeleton">—</b>): the most predictable award, but the obvious pick is hard to beat.</p>
+      <p>The model names the Rookie of the Year in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY logit" class="dash-skeleton">—</b> of seasons; the top-scoring rookie with 50+ games already wins <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=ROY baseline" class="dash-skeleton">—</b>. Season by season the model ranked the winner higher in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=ROY" class="dash-skeleton">—</b>, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=ROY" class="dash-skeleton">—</b> (p <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=ROY" class="dash-skeleton">—</b>): the most predictable award, but the obvious pick is hard to beat.</p>
       <div class="lab-grid">
         <div class="lab-card" id="roy-table" data-embeddable>
           <h2>How each method did</h2>
@@ -120,7 +120,7 @@
     </div>
 
     <div class="award-panel" data-award="MIP" id="award-mip" hidden>
-      <p>Most Improved is the hard one: the biggest jump in points per game wins only <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP baseline" class="dash-skeleton">—</b> of the time. The model names the winner in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP logit" class="dash-skeleton">—</b> and ranked him higher than the rule in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=MIP" class="dash-skeleton">—</b> seasons, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=MIP" class="dash-skeleton">—</b> (p = <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=MIP" class="dash-skeleton">—</b>). Voters reward scoring gains that don't come from just playing more.</p>
+      <p>Most Improved is the hard one: the biggest jump in points per game wins only <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP baseline" class="dash-skeleton">—</b> of the time. The model names the winner in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=MIP logit" class="dash-skeleton">—</b> and ranked him higher than the rule in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=MIP" class="dash-skeleton">—</b> seasons, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=MIP" class="dash-skeleton">—</b> (p <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=MIP" class="dash-skeleton">—</b>). Voters reward scoring gains that don't come from just playing more.</p>
       <div class="lab-grid">
         <div class="lab-card" id="mip-table" data-embeddable>
           <h2>How each method did</h2>
@@ -143,7 +143,7 @@
     </div>
 
     <div class="award-panel" data-award="DPOY" id="award-dpoy" hidden>
-      <p>Counting blocks and steals picks the Defensive Player of the Year only <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY baseline_stocks" class="dash-skeleton">—</b> of the time. Adding on-court and team defensive rating, the model names the winner in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY logit" class="dash-skeleton">—</b> and ranked him higher than the rule in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=DPOY" class="dash-skeleton">—</b> seasons, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=DPOY" class="dash-skeleton">—</b> (p = <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=DPOY" class="dash-skeleton">—</b>). Its misses are perimeter defenders the box score can't see: Smart, Leonard, World Peace.</p>
+      <p>Counting blocks and steals picks the Defensive Player of the Year only <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY baseline_stocks" class="dash-skeleton">—</b> of the time. Adding on-court and team defensive rating, the model names the winner in <b data-draw="cell" data-fmt="pct" data-source="award_summary" data-field="top1" data-where="key=DPOY logit" class="dash-skeleton">—</b> and ranked him higher than the rule in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="better" data-where="award=DPOY" class="dash-skeleton">—</b> seasons, lower in <b data-draw="cell" data-fmt="int" data-source="head_to_head" data-field="worse" data-where="award=DPOY" class="dash-skeleton">—</b> (p <b data-draw="cell" data-fmt="p" data-source="head_to_head" data-field="p" data-where="award=DPOY" class="dash-skeleton">—</b>). Its misses are perimeter defenders the box score can't see: Smart, Leonard, World Peace.</p>
       <div class="lab-grid">
         <div class="lab-card" id="dpoy-table" data-embeddable>
           <h2>How each method did</h2>
@@ -175,7 +175,7 @@
       <h2>How often does the early leader win?</h2>
       <p class="lab-muted">Seasons to 2019-20, each predicted without using that season. "Simple rule" is the pick a sharp fan would make from the same early stats.</p>
       <div class="lab-scroll"><table data-source="early_races" data-row-key="award" aria-label="How often the early leader wins">
-        <thead><tr><th data-field="award">Award</th><th class="num" data-field="seasons">Seasons</th><th class="num" data-field="rule_25">Rule's leader won, 25 games</th><th class="num" data-field="model_25">Model's leader won, 25 games</th><th class="num" data-field="top3_25">Winner in model's top 3, 25 games</th><th class="num" data-field="rule_41">Rule's leader won, 41 games</th><th class="num" data-field="model_41">Model's leader won, 41 games</th><th class="num" data-field="top3_41">Winner in model's top 3, 41 games</th></tr></thead>
+        <thead><tr><th data-field="award">Award</th><th class="num" data-field="seasons">Seasons</th><th class="num" data-field="rule_25">Rule's leader won,<br>25 games</th><th class="num" data-field="model_25">Model's leader won,<br>25 games</th><th class="num" data-field="top3_25">In model's top 3,<br>25 games</th><th class="num" data-field="rule_41">Rule's leader won,<br>41 games</th><th class="num" data-field="model_41">Model's leader won,<br>41 games</th><th class="num" data-field="top3_41">In model's top 3,<br>41 games</th></tr></thead>
         <tbody data-draw="earlytable"></tbody>
       </table></div>
     </div>
@@ -242,17 +242,17 @@
     <div class="lab-grid">
       <div class="lab-card" id="watch-new-high" data-embeddable>
         <h2>2026-27 watch list: new career high</h2>
-        <p class="lab-muted">Chance of beating their best season by 25 % and 5 fantasy points a game. Chances are corrected to match past results. Now = as of December 9, 2026.</p>
+        <p class="lab-muted">Chance of beating their best season by 25 % and 5 fantasy points a game. Chances are corrected to match past results. Now = fantasy points a game as of December 9, 2026.</p>
         <div class="lab-scroll" data-label="new_high"><table data-source="tracked_watch" data-row-key="key" aria-label="2026-27 watch list: new career high">
-          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="team">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="chance">Chance</th><th class="num" data-field="now">Fantasy pts now</th><th class="num" data-field="needs">Needs</th><th data-field="on_pace">On pace</th></tr></thead>
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="team">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="chance">Chance</th><th class="num" data-field="now">Now</th><th class="num" data-field="needs">Needs</th><th data-field="on_pace">On pace</th></tr></thead>
           <tbody data-draw="trackedwatch"></tbody>
         </table></div>
       </div>
       <div class="lab-card" id="watch-skill" data-embeddable>
         <h2>2026-27 watch list: skill</h2>
-        <p class="lab-muted">Chance of gaining 20 % and 5 fantasy points per 36 minutes, with minutes per game within 4 of last season's. Now = as of December 9, 2026.</p>
+        <p class="lab-muted">Chance of gaining 20 % and 5 fantasy points per 36 minutes, with minutes per game within 4 of last season's. Now = fantasy points per 36 minutes as of December 9, 2026.</p>
         <div class="lab-scroll" data-label="skill"><table data-source="tracked_watch" data-row-key="key" aria-label="2026-27 watch list: skill">
-          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="team">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="chance">Chance</th><th class="num" data-field="now">Per 36 min now</th><th class="num" data-field="needs">Needs</th><th data-field="on_pace">On pace</th></tr></thead>
+          <thead><tr><th class="num" data-field="rank">#</th><th data-field="player">Player</th><th data-field="team">Team</th><th class="num" data-field="age">Age</th><th class="num" data-field="chance">Chance</th><th class="num" data-field="now">Now</th><th class="num" data-field="needs">Needs</th><th data-field="on_pace">On pace</th></tr></thead>
           <tbody data-draw="trackedwatch"></tbody>
         </table></div>
       </div>
@@ -375,7 +375,7 @@
   const pct = d3.format('.0%');
   const FMT = {
     pct: (v) => pct(v), int: (v) => d3.format('d')(v), rank: (v) => d3.format('.1f')(v),
-    p: (v) => (v < 0.001 ? '<0.001' : d3.format('.3f')(v)), auc: (v) => d3.format('.3f')(v),
+    p: (v) => (v < 0.001 ? '< 0.001' : '= ' + d3.format('.3f')(v)), auc: (v) => d3.format('.3f')(v),
     x: (v) => d3.format('.1f')(v) + '×', two: (v) => d3.format('.2f')(v),
     day: (v) => d3.utcFormat('%b %-d')(new Date(v)),
   };
@@ -580,7 +580,7 @@
     tb.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = r.key;
-      tr.append(td(String(r.rank), 'num'), td(r.player), td(r.years), td(FMT.two(r.peak), 'num'), td(r.range, 'num'), td(r.first < 0.005 ? '—' : FMT.pct(r.first), 'num'));
+      tr.append(td(String(r.rank), 'num'), td(r.player), td(r.years), td(FMT.two(r.peak), 'num'), td(r.range, 'num'), td(r.first < 0.005 ? '<1%' : FMT.pct(r.first), 'num'));
       return tr;
     }));
   });
@@ -747,7 +747,8 @@
     const svg = svgOf(el, W, H, `Weights of the ${award} model's strongest features`);
     m.l = Math.min(W * 0.55, measure(svg, rows.map((r) => r.feature)) + 10);
     const ext = d3.max(rows, (r) => Math.abs(r.coef)) || 1;
-    const x = d3.scaleLinear([-ext, ext], [m.l, W - m.r]).nice();
+    // 38px left of the bars keeps the longest negative bar's number off the feature names.
+    const x = d3.scaleLinear([-ext, ext], [m.l + 38, W - m.r]).nice();
     const y = d3.scaleBand(rows.map((r) => r.feature), [m.t, H - m.b]).padding(0.25);
     svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4)).call(styleAxis);
     svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)');
